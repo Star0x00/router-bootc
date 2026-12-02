@@ -19,7 +19,7 @@ RUN apt-get update \
         openssh-client \
     && rm -rf /var/lib/apt/lists/*
 
-ARG DSH_VERSION=0.2.1-rc.5
+ARG DSH_VERSION=0.2.2-rc.5
 RUN npm i -g "@deepseek-ai/dsh@${DSH_VERSION}" \
     && npm i -g pnpm \
     && npm cache clean --force
