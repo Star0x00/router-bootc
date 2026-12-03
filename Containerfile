@@ -47,6 +47,14 @@ RUN set -eux; \
     rm -rf /tmp/sing-box.tar.gz "/tmp/${name}"; \
     /usr/bin/sing-box version
 
+RUN curl -fsSL -o /etc/yum.repos.d/throne.repo https://throneproj.github.io/Throne/rpm/throne.repo \
+    && dnf -y install --setopt=install_weak_deps=False throne \
+    && dnf clean all \
+    && rm -rf /var/cache/dnf /var/cache/libdnf5 \
+    && test -x /opt/Throne/Throne \
+    && test -x /opt/Throne/ThroneCore \
+    && command -v thronectl
+
 # ── static config ──
 COPY rootfs/ /
 
