@@ -35,6 +35,13 @@ singbox.router.lan {
 	reverse_proxy 127.0.0.1:9090
 }
 
+# Throne web UI (thronectl web, 127.0.0.1:9096). Password-protected admin
+# surface; 502 until `systemctl start throne throne-web`. Caddy forwards the
+# Host unchanged, which the gateway needs (it rejects unknown hosts).
+throne.router.lan {
+	reverse_proxy 127.0.0.1:9096
+}
+
 git.router.lan {
 	reverse_proxy 127.0.0.1:3000
 }

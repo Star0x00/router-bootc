@@ -66,7 +66,9 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
 │       │   │       ├── local-dns.service                   # LAN DNS: 10.10.10.1:53 + router.lan
-│       │   │       └── sing-box.service                    # sing-box service
+│       │   │       ├── sing-box.service                    # sing-box service
+│       │   │       └── throne-web.service.d
+│       │   │           └── 10-router.conf                  # allow the Caddy vhost Host header
 │       │   ├── sysusers.d                                  # create user
 │       │   │   └── sing-box.conf                           # sing-box user and group
 │       │   ├── tmpfiles.d                                  # systemd-tmpfiles
@@ -102,6 +104,7 @@ This repository has a container that can become my homelab server in charge of n
 | ------------ | ------------------------------------------- |
 | caddy        | `https://*.router.lan` (80/443)             |
 | sub-store    | `https://sub.router.lan/`                   |
+| throne       | `https://throne.router.lan/` (web UI)       |
 | llama-server | `https://llm.router.lan`                    |
 | dsh          | `https://dsh.router.lan`                    |
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
@@ -117,13 +120,18 @@ now. Throne's default mixed inbound is `2080`, the port sing-box already uses
 (`127.0.0.1:2080`), so change one of them before running both with a connected
 profile. Its data lives in `/var/lib/throne`.
 
-The package ships its own `throne.service` (headless, data in `/var/lib/throne`),
-left disabled. Start it explicitly; it reconnects the last profile on start:
+The package ships `throne.service` (headless, data in `/var/lib/throne`) and
+`throne-web.service` (`thronectl web` on `127.0.0.1:9096`), both left disabled.
+Start them explicitly; the profile reconnects on start:
 
 ```sh
-systemctl start throne
-thronectl --key-file /var/lib/throne/config/api.key status
+systemctl start throne throne-web
+journalctl -u throne-web | grep 'web UI password'   # printed once at first start
 ```
+
+Caddy exposes the web UI at `https://throne.router.lan/`;
+`throne-web.service.d/10-router.conf` allows that Host name (the gateway rejects
+unknown hosts on loopback).
 
 TLS uses Caddy's internal CA (`local_certs`): `.lan` is not a public suffix, so
 no public CA can issue for it. Clients must trust the root certificate once:
