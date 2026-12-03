@@ -1,8 +1,9 @@
 routing {
     # ── Infrastructure stays direct (avoids loops) ──
     # sing-box's own outbound traffic must not be intercepted again, otherwise
-    # it loops back into dae.
+    # it loops back into dae. Same for Throne and its core, the replacement.
     pname(sing-box) -> must_direct
+    pname(Throne, ThroneCore) -> must_direct
     pname(aardvark-dns) -> must_direct
     pname(systemd-networkd, NetworkManager) -> must_direct
     pname(conmon, netavark) -> must_direct
