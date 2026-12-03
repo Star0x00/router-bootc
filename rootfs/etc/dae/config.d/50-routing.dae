@@ -1,7 +1,7 @@
 routing {
-    # ── Infrastructure stays direct (avoids loops) ──
-    # sing-box's own outbound traffic must not be intercepted again, otherwise
-    # it loops back into dae. Same for Throne and its core, the replacement.
+    # ── 1. Local + infrastructure: direct (loop avoidance) ──
+    dip(224.0.0.0/3, 'ff00::/8') -> direct
+    dip(geoip:private) -> direct
     pname(sing-box) -> must_direct
     pname(Throne, ThroneCore) -> must_direct
     pname(aardvark-dns) -> must_direct
@@ -9,74 +9,110 @@ routing {
     pname(conmon, netavark) -> must_direct
     pname(containerd, dockerd) -> must_direct
 
-    # ── DNS ──
-    # dnsmasq serves the LAN; its upstream queries must not re-enter dae's DNS.
+    # ── 2. DNS ──
     pname(dnsmasq) -> must_direct
     l4proto(udp, tcp) && dport(53) -> direct
 
-    # ── Container networks stay direct (container-to-container and
-    #    container-to-host traffic never goes through the proxy) ──
+    # ── 3. Container networks: direct ──
     dip(10.88.0.0/16) -> direct
     dip(10.89.0.0/24) -> direct
 
-    # ── Direct: Chinese services ──
-    domain(keyword: hdslb) -> must_direct
-    domain(suffix: hdslb.com) -> must_direct
-    domain(suffix: mmstat.com) -> direct
-    domain(suffix: qianwenai.com) -> direct
-    domain(suffix: hypergryph.com) -> direct
-    domain(geosite:cn) -> must_direct
-    domain(geosite:kurogames) -> must_direct
-    domain(geosite:bilibili) -> must_direct
-    domain(geosite:bilibili2) -> must_direct
-    domain(geosite:bilibili-cdn) -> must_direct
-    domain(geosite:bilibili-game) -> must_direct
-    domain(geosite:netease) -> direct
-    domain(geosite:steam) -> direct
-    domain(geosite:aliyun) -> direct
-    domain(geosite:alibaba) -> direct
-    domain(geosite:aligames) -> direct
-    domain(geosite:alibabacloud) -> direct
-    domain(geosite:tencent) -> direct
-    domain(geosite:tencent-dev) -> direct
-    domain(geosite:tencent-tme) -> direct
-    domain(geosite:tencent-games) -> direct
-    domain(geosite:volcengine) -> direct
-    domain(geosite:category-education-cn) -> direct
-    domain(geosite:category-media-cn) -> direct
-    domain(geosite:category-games-cn) -> direct
-    domain(geosite:category-entertainment-cn) -> direct
-    domain(geosite:category-bank-cn) -> direct
-    domain(geosite:category-netdisk-cn) -> direct
-    domain(geosite:category-social-media-cn) -> direct
-    domain(geosite:category-scholar-cn) -> direct
-    domain(geosite:category-dev-cn) -> direct
-    domain(geosite:category-ai-cn) -> direct
-    domain(geosite:category-ntp-cn) -> direct
+    # ── 4. Chinese services: direct ──
+    # must_direct: no DNS hijack, avoids loops for these CDNs.
+    domain(keyword: hdslb, suffix: hdslb.com, geosite:cn, geosite:kurogames,
+           geosite:bilibili, geosite:bilibili2, geosite:bilibili-cdn,
+           geosite:bilibili-game) -> must_direct
+    domain(suffix: mmstat.com, suffix: qianwenai.com, suffix: hypergryph.com,
+           geosite:netease, geosite:steam, geosite:aliyun, geosite:alibaba,
+           geosite:aligames, geosite:alibabacloud, geosite:tencent,
+           geosite:tencent-dev, geosite:tencent-tme, geosite:tencent-games,
+           geosite:volcengine, geosite:category-education-cn,
+           geosite:category-media-cn, geosite:category-games-cn,
+           geosite:category-entertainment-cn, geosite:category-bank-cn,
+           geosite:category-netdisk-cn, geosite:category-social-media-cn,
+           geosite:category-scholar-cn, geosite:category-dev-cn,
+           geosite:category-ai-cn, geosite:category-ntp-cn) -> direct
 
-    # ── Proxy: non-Chinese services (all through the single proxy group) ──
+    # ── 5. Block (before the proxies) ──
+    domain(geosite:category-porn) -> block
+
+    # ── 6. Bulk downloads + streaming → proxy_big ──
+    # Only payload hosts: matching web frontends stay on proxy_small. dae matches
+    # domains, not paths, so a host serving both cannot be split (e.g. quay.io
+    # web stays small, only cdn*.quay.io goes big).
+
+    # Container registry blobs
+    domain(suffix: registry-1.docker.io,
+           suffix: production.cloudflare.docker.com,
+           suffix: docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com,
+           suffix: ghcr.io,
+           suffix: githubusercontent.com,
+           regex: '^cdn[0-9]*\.quay\.io$',
+           suffix: quayio-production-s3.s3.amazonaws.com) -> proxy_big
+
+    # GitHub release / archive / raw (github.com web stays small)
+    domain(suffix: codeload.github.com,
+           suffix: github-cloud.s3.amazonaws.com,
+           suffix: github-production-release-asset-2e65be.s3.amazonaws.com,
+           suffix: github-production-repository-file-5c1aeb.s3.amazonaws.com,
+           suffix: github-production-user-asset-6210df.s3.amazonaws.com) -> proxy_big
+
+    # Language package registries
+    domain(suffix: registry.npmjs.org,
+           suffix: files.pythonhosted.org,
+           suffix: static.crates.io,
+           suffix: proxy.golang.org,
+           suffix: repo1.maven.org,
+           suffix: repo.maven.apache.org,
+           suffix: services.gradle.org,
+           suffix: downloads.gradle.org,
+           suffix: plugins.gradle.org,
+           suffix: static.rust-lang.org) -> proxy_big
+
+    # OS package mirrors
+    domain(suffix: deb.debian.org,
+           suffix: security.debian.org,
+           suffix: archive.ubuntu.com,
+           suffix: security.ubuntu.com,
+           suffix: ports.ubuntu.com,
+           suffix: ppa.launchpadcontent.net,
+           suffix: download.fedoraproject.org,
+           suffix: dl.fedoraproject.org,
+           suffix: registry.fedoraproject.org,
+           suffix: mirrors.fedoraproject.org,
+           suffix: kojipkgs.fedoraproject.org,
+           suffix: copr.fedorainfracloud.org,
+           suffix: copr-be.cloud.fedoraproject.org,
+           suffix: dl-cdn.alpinelinux.org,
+           suffix: geo.mirror.pkgbuild.com) -> proxy_big
+
+    # Model / dataset payloads (Conda, Hugging Face CDN)
+    domain(suffix: conda.anaconda.org,
+           suffix: repo.anaconda.com,
+           suffix: hf.co,
+           regex: '^cdn-lfs(-[a-z0-9-]+)?\.huggingface\.co$') -> proxy_big
+
+    # Video
+    domain(geosite:youtube, geosite:category-media) -> proxy_big
+
+    # ── 7. Other proxied traffic → proxy_small ──
     domain(geosite:category-ai-!cn, geosite:category-ai-chat-!cn,
-           geosite:category-social-media-!cn, geosite:category-media,
+           geosite:category-social-media-!cn,
            geosite:category-communication,
            geosite:category-dev, geosite:category-games-!cn,
            geosite:category-cryptocurrency, geosite:category-entertainment,
            geosite:category-anticensorship, geosite:category-scholar-!cn,
            geosite:category-browser-!cn, geosite:category-remote-control,
-           geosite:category-proxy-tunnels, geosite:category-pt) -> proxy
+           geosite:category-proxy-tunnels, geosite:category-pt) -> proxy_small
 
-    domain(geosite:category-porn) -> block
-
-    # ── Direct by IP ──
-    dip(224.0.0.0/3, 'ff00::/8') -> direct
-    dip(geoip:private) -> direct
+    # ── 8. Direct by IP ──
     dip(geoip:cn) -> direct
 
-    # ── Block QUIC ──
+    # ── 9. QUIC, blocked ──
     l4proto(udp) && dport(443) -> block
 
-    # ── All UDP stays direct (SOCKS5 cannot carry it) ──
+    # ── 10. UDP stays direct (SOCKS5 carries no UDP) ──
     l4proto(udp) -> direct
 
-    # ── Everything else over TCP goes through the proxy ──
-    fallback: proxy
+    fallback: proxy_small
 }

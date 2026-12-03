@@ -67,6 +67,8 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
 │       │   │       ├── local-dns.service                   # LAN DNS: 10.10.10.1:53 + router.lan
 │       │   │       ├── sing-box.service                    # sing-box service
+│       │   │       ├── throne.service.d
+│       │   │       │   └── 10-inbound.conf                 # pin Throne inbound to :2081
 │       │   │       └── throne-web.service.d
 │       │   │           └── 10-router.conf                  # allow the Caddy vhost Host header
 │       │   ├── sysusers.d                                  # create user
@@ -93,9 +95,11 @@ This repository has a container that can become my homelab server in charge of n
 │               │   └── fetch-model.sh                      # download models
 │               ├── nftables
 │               │   └── nftables.conf                       # nftables rules
-│               └── sing-box
-│                   ├── base.json                           # sing-box config template
-│                   └── update.py                           # node update script
+│               ├── sing-box
+│               │   ├── base.json                           # sing-box config template
+│               │   └── update.py                           # node update script
+│               └── throne
+│                   └── set-inbound.sh                      # pin Throne's mixed inbound
 ```
 
 ## Service
@@ -110,15 +114,26 @@ This repository has a container that can become my homelab server in charge of n
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
 
 `dae` and `sing-box` are installed but **not** enabled: start them together with
-`systemctl start dae` (dae pulls sing-box in). LAN devices are no longer proxied;
-they only keep using the router as gateway and DNS server.
+`systemctl start dae` (dae pulls sing-box and Throne in). LAN devices are no longer
+proxied; they only keep using the router as gateway and DNS server.
+
+dae has two exits. `proxy_big` is sing-box (`127.0.0.1:2080`) for bulk downloads
+and streaming: container registry blobs, GitHub release/archive/raw downloads,
+language package registries (npm, PyPI, crates, Go, Maven, Gradle, Rust), OS
+package mirrors (Debian, Ubuntu, Fedora, Alpine, Arch), Conda/Hugging Face
+payloads, YouTube and other media. `proxy_small` is Throne (`127.0.0.1:2081`) for
+everything else that needs a proxy. The split is by download/CDN host, not by
+site: web frontends (`github.com`, `hub.docker.com`, `pypi.org`, `quay.io`,
+`huggingface.co`, ...) stay on the small pipe.
 
 `throne` (formerly Nekoray) is installed from the upstream signed RPM repo at
 `/opt/Throne` with `thronectl` and the packaged `throne.service`, but **not**
-enabled. It is the intended replacement for sing-box; both stay installed for
-now. Throne's default mixed inbound is `2080`, the port sing-box already uses
-(`127.0.0.1:2080`), so change one of them before running both with a connected
-profile. Its data lives in `/var/lib/throne`.
+enabled. Its data lives in `/var/lib/throne`. Throne keeps the mixed inbound
+address/port in `throne.db`, not in a config file (no ExecStart flag sets it), so
+`throne.service.d/10-inbound.conf` adds an `ExecStartPost=` that pins it to
+`127.0.0.1:2081` once the API is READY; Throne's default 2080 is sing-box's. The
+inbound only listens while a profile is connected. sing-box's `socks-lan` keeps
+`10.10.10.1:2081`; a different bind address, so they coexist.
 
 The package ships `throne.service` (headless, data in `/var/lib/throne`) and
 `throne-web.service` (`thronectl web` on `127.0.0.1:9096`), both left disabled.
