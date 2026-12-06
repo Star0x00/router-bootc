@@ -145,11 +145,13 @@ the box needs a config there before it can come up on its own. That is handled b
 `usr/share/network-services/landscape/landscape_init.toml`,
 which `10-seed-init.conf` copies into `/var/lib/landscape-router` when
 `landscape_init.lock` is absent (Landscape only imports the file before it has
-been set up once; an existing config or lock is never touched). It brings up
+been set up once; an existing config or lock is never touched). It is the
+working config exported from the router (`GET /api/v1/system/config/export`):
 `eno1` as DHCP WAN, `br-lan` with `enp0s20f0u1` as its member, `10.10.10.1/24`,
-DHCPv4 pool `10.10.10.2-10.10.10.100`, NAT and both route services, plus a DNS
-upstream, a catch-all rule and a redirect that answers `*.router.lan` with
-`10.10.10.1` (the job dnsmasq's `address=` used to do).
+DHCPv4 pool `10.10.10.2-10.10.10.100`, NAT, both route services, the DNS
+upstreams, the two flows (`big` -> `singbox-big`, `small` -> `singbox-small`),
+the rule set that replaces dae's `50-routing.dae`, and the redirect that answers
+`*.router.lan` with `10.10.10.1`.
 
 An import only accepts the exact version that wrote the file, so the
 Containerfile asserts `version` in that toml matches the shipped binary; bump

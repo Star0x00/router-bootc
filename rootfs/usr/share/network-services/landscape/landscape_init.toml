@@ -1,14 +1,14 @@
 # Landscape's first-boot config, imported when /var/lib/landscape-router has no
 # landscape_init.lock yet (see seed-init.sh).
 #
-# The interface/DHCP/routing half is what
-#   landscape-webserver config --wan-iface eno1 --wan-mode dhcp \
-#       --lan-iface br-lan --lan-ip 10.10.10.1/24 --lan-member enp0s20f0u1 \
-#       --lan-dhcp-range 10.10.10.2-10.10.10.100 --lan-dhcp-lease 4000 \
-#       --enable nat,route-wan,route-lan
-# emits; the DNS sections at the end are added by hand (the CLI has no flags for
-# them). An import only accepts the version that wrote the file, so the
-# Containerfile asserts that `version` below matches the shipped binary.
+# This is the working configuration exported from the router
+#   GET /api/v1/system/config/export
+# so a fresh box comes up with the same WAN/LAN/DHCP/DNS setup and the two
+# flow edges. The geo source points at Loyalsoldier's geosite.dat instead of the
+# expiring signed URL the UI had stored.
+#
+# An import only accepts the version that wrote the file, so the Containerfile
+# asserts that `version` below matches the shipped binary.
 version = "0.28.3"
 
 [config.auth]
@@ -60,7 +60,7 @@ update_at = 1796564360204.0
 id = "0b848bfb-b06c-409f-8d27-aea066e99851"
 name = "eno1"
 attach_iface_name = "eno1"
-link_chain_id = 0
+link_chain_id = 1
 update_at = 1796564360204.0
 
 [wan_links.kind]
@@ -107,6 +107,833 @@ t = "icmp"
 targets = []
 probe_gateway = false
 
+[[flow_rules]]
+id = "b638010f-40a3-44c0-b5ea-d3c7d74c25ec"
+enable = true
+flow_id = 1
+name = "big"
+remark = ""
+update_at = 1796578002573.0
+
+[[flow_rules.flow_match_rules]]
+
+[flow_rules.flow_match_rules.mode]
+t = "ip"
+ip = "10.10.10.0"
+prefix_len = 24
+
+[[flow_rules.flow_targets]]
+weight = 1
+
+[flow_rules.flow_targets.target]
+t = "netns"
+container_name = "singbox-big"
+
+[[flow_rules]]
+id = "decd1364-59fb-4f1e-be3f-bc66af5df524"
+enable = true
+flow_id = 2
+flow_match_rules = []
+name = "small"
+remark = "landscape flow edge, singbox_small"
+update_at = 1796578531182.0
+
+[[flow_rules.flow_targets]]
+weight = 1
+
+[flow_rules.flow_targets.target]
+t = "netns"
+container_name = "singbox-small"
+
+[[dns_rules]]
+id = "22222222-2222-2222-2222-222222222222"
+name = "default"
+index = 1
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+source = []
+flow_id = 0
+update_at = 1796576535315.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "direct"
+
+[[dns_rules]]
+id = "5cfb958b-e9e6-4ba6-ab56-94c2922460b2"
+name = ""
+index = 10
+enable = true
+filter = "unfilter"
+upstream_id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+flow_id = 1
+update_at = 1796578102139.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "keep_going"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "GOOGLE"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "GITHUB"
+inverse = false
+
+[[dns_rules]]
+id = "72dca922-219e-4ad6-bf0a-9fcc94495040"
+name = ""
+index = 20
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+flow_id = 1
+update_at = 1796578108505.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "direct"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "BILIBILI"
+inverse = false
+
+[[dns_rules]]
+id = "26e91a8e-7515-4768-aae9-f4571e1d3c9e"
+name = "ads-block"
+index = 5
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+flow_id = 1
+update_at = 1796578531191.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "drop"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-ADS-ALL"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-ADS"
+inverse = false
+
+[[dns_rules]]
+id = "82119e25-6aa9-4385-84f7-5e48c50ff53e"
+name = "direct-cn"
+index = 11
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+flow_id = 1
+update_at = 1796578531191.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "direct"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-MEDIA-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-GAMES-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-ENTERTAINMENT-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-BANK-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-NETDISK-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-SOCIAL-MEDIA-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-SCHOLAR-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-DEV-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-AI-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-NTP-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-EDUCATION-CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "BILIBILI"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "BILIBILI-CDN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "BILIBILI2"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "BILIBILI-GAME"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "KUROGAMES"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "ALIGAMES"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "TENCENT-GAMES"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "TENCENT-DEV"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "TENCENT-TME"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "NETEASE"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "STEAM"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "ALIYUN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "VOLCENGINE"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "ALIBABA"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "ALIBABACLOUD"
+inverse = false
+
+[[dns_rules]]
+id = "ca3df8f5-698b-42aa-b649-86748e6ab6c5"
+name = "direct-hosts"
+index = 12
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+flow_id = 1
+update_at = 1796578531191.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "direct"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "hdslb.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "mmstat.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "qianwenai.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "hypergryph.com"
+
+[[dns_rules]]
+id = "0f42bfd0-9b95-41b3-9baf-f6a42227b489"
+name = "big-hosts"
+index = 13
+enable = true
+filter = "unfilter"
+upstream_id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+flow_id = 1
+update_at = 1796578531191.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "keep_going"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "registry-1.docker.io"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "production.cloudflare.docker.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "ghcr.io"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "githubusercontent.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "quayio-production-s3.s3.amazonaws.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "codeload.github.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "github-cloud.s3.amazonaws.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "github-production-release-asset-2e65be.s3.amazonaws.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "github-production-repository-file-5c1aeb.s3.amazonaws.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "github-production-user-asset-6210df.s3.amazonaws.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "registry.npmjs.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "files.pythonhosted.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "static.crates.io"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "proxy.golang.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "repo1.maven.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "repo.maven.apache.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "services.gradle.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "downloads.gradle.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "plugins.gradle.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "static.rust-lang.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "deb.debian.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "security.debian.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "archive.ubuntu.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "security.ubuntu.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "ports.ubuntu.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "ppa.launchpadcontent.net"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "download.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "dl.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "registry.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "mirrors.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "kojipkgs.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "copr.fedorainfracloud.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "copr-be.cloud.fedoraproject.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "dl-cdn.alpinelinux.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "geo.mirror.pkgbuild.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "windowsupdate.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "delivery.mp.microsoft.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "do.dsp.mp.microsoft.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "update.microsoft.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "dl.flathub.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "conda.anaconda.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "repo.anaconda.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "hf.co"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "nodejs.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "download.pytorch.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "cdn.kernel.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "cdn.fwupd.org"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "download.docker.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "mcr.microsoft.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "registry.gitlab.com"
+
+[[dns_rules.source]]
+t = "config"
+match_type = "domain"
+value = "nvcr.io"
+
+[[dns_rules]]
+id = "fd8135e8-b984-459d-8204-5c590b2531af"
+name = "big-geo"
+index = 14
+enable = true
+filter = "unfilter"
+upstream_id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+flow_id = 1
+update_at = 1796578531191.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "keep_going"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "YOUTUBE"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-MEDIA"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "NETFLIX"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "DISNEY"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "PRIMEVIDEO"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "SPOTIFY"
+inverse = false
+
+[[dns_rules]]
+id = "1ea7fbe5-0fc2-405a-bf0a-fcabb5463c55"
+name = "small-redirect"
+index = 15
+enable = true
+filter = "unfilter"
+upstream_id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+flow_id = 1
+update_at = 1796578562165.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 2
+
+[dns_rules.mark.action]
+t = "redirect"
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-AI-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-AI-CHAT-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-SOCIAL-MEDIA-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-COMMUNICATION"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-DEV"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-GAMES-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-CRYPTOCURRENCY"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-ENTERTAINMENT"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-ANTICENSORSHIP"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-SCHOLAR-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-BROWSER-!CN"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-REMOTE-CONTROL"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-PROXY-TUNNELS"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CATEGORY-PT"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "TELEGRAM"
+inverse = false
+
+[[dns_rules.source]]
+t = "geo_key"
+name = "v2ray"
+key = "DISCORD"
+inverse = false
+
+[[dns_rules]]
+id = "18aa9380-2ad9-4252-bf43-e9650e81097c"
+name = "big-fallback-direct"
+index = 99
+enable = true
+filter = "unfilter"
+upstream_id = "11111111-1111-1111-1111-111111111111"
+source = []
+flow_id = 1
+update_at = 1796578562165.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "direct"
+
+[[dns_rules]]
+id = "18588843-edec-40be-964b-9025dc06ef6e"
+name = "small-fallback"
+index = 98
+enable = true
+filter = "unfilter"
+upstream_id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+source = []
+flow_id = 2
+update_at = 1796578562166.0
+
+[dns_rules.mark]
+allow_reuse_port = false
+flow_id = 0
+
+[dns_rules.mark.action]
+t = "keep_going"
+
 [[dhcpv4_services]]
 iface_name = "br-lan"
 enable = true
@@ -120,6 +947,18 @@ network_mask = 24
 address_lease_time = 4000
 custom_options = []
 
+[[geo_sites]]
+id = "da51cd2d-23bd-4da0-b2be-5460e7231e68"
+update_at = 1796576787844.0
+name = "v2ray"
+enable = true
+
+[geo_sites.source]
+t = "url"
+url = "https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat"
+next_update_at = 1796663187844.0
+geo_keys = []
+
 [[route_lans]]
 iface_name = "br-lan"
 enable = true
@@ -130,34 +969,37 @@ iface_name = "eno1"
 enable = true
 update_at = 1796564360204.0
 
-# LAN resolver: one plain upstream, used by the catch-all rule below.
-[[dns_upstream_configs]]
-id = "11111111-1111-1111-1111-111111111111"
-name = "public"
-remark = "Upstream for LAN clients until the UI has a real profile"
-mode = { t = "plaintext" }
-ips = ["223.5.5.5", "223.6.6.6"]
-port = 53
-enable_ip_validation = false
-
-# Catch-all so a fresh box answers queries; per-flow rules replace it later.
-[[dns_rules]]
-id = "22222222-2222-2222-2222-222222222222"
-name = "default"
-index = 1
+[[static_nat_mappings_v4]]
+id = "27828a3b-f9a6-4e79-9c76-464c24a0c5e1"
 enable = true
-upstream_id = "11111111-1111-1111-1111-111111111111"
-flow_id = 0
-filter = "unfilter"
-source = []
+remark = "Default DHCPv4 Client Port"
+l4_protocols = [17]
+update_at = 1796569599341.0
 
-[dns_rules.mark]
-action = { t = "keep_going" }
-allow_reuse_port = false
-flow_id = 0
+[[static_nat_mappings_v4.mapping_pair_ports]]
+wan_port = 68
+lan_port = 68
 
-# *.router.lan (Caddy vhosts) answered locally, like dnsmasq's address= used to.
+[static_nat_mappings_v4.lan_target]
+t = "address"
+ipv4 = "0.0.0.0"
+
+[[static_nat_mappings_v6]]
+id = "5e213322-3e2c-4da0-ad9b-3248b24c83ee"
+enable = true
+remark = "Default DHCPv6 Client Port"
+l4_protocols = [17]
+update_at = 1796569599357.0
+
+[static_nat_mappings_v6.port_config]
+mode = "ports"
+ports = [546]
+
+[static_nat_mappings_v6.lan_target]
+t = "local"
+
 [[dns_redirects]]
+id = "f3f0075b-4f0f-45d6-a2c2-60ec0b136179"
 name = "router.lan"
 remark = "LAN vhosts live on the router itself"
 enable = true
@@ -165,8 +1007,71 @@ answer_mode = "static_ips"
 result_info = ["10.10.10.1"]
 apply_flows = []
 block_metadata_queries = true
+update_at = 1796569598589.0
 
 [[dns_redirects.match_rules]]
 t = "config"
 match_type = "domain"
 value = "router.lan"
+
+[[dns_upstream_configs]]
+id = "11111111-1111-1111-1111-111111111111"
+name = "public"
+remark = "Upstream for LAN clients until the UI has a real profile"
+ips = ["223.5.5.5", "223.6.6.6"]
+port = 53
+enable_ip_validation = false
+update_at = 1796569598592.0
+
+[dns_upstream_configs.mode]
+t = "plaintext"
+
+[dns_upstream_configs.bind_config]
+
+[[dns_upstream_configs]]
+id = "d962019b-0592-4b67-831c-2e28a112c6d8"
+name = "proxy"
+remark = ""
+ips = ["1.1.1.1", "8.8.8.8"]
+port = 53
+enable_ip_validation = true
+use_experimental_pool = false
+update_at = 1796578076318.0
+
+[dns_upstream_configs.mode]
+t = "plaintext"
+
+[dns_upstream_configs.bind_config]
+
+[[certs]]
+id = "92935127-974a-4819-8f86-1dc3a99f7444"
+name = "Auto Generated API TLS Certificate"
+domains = ["landscape.local", "*.landscape.local"]
+status = "valid"
+private_key = """
+-----BEGIN PRIVATE KEY-----
+MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgVp3x/z6yjXPvgxto
+06rubfYCJvtU4YPbBCVu0ykjxH2hRANCAASo1M6EC1W15Cb6FLuKJTuvSo2fce8P
+0QB8KJ6iSrPH17oTSafhr555AuvQZOyqFgaLgsqHh87YLyRanmPY4uz6
+-----END PRIVATE KEY-----
+"""
+certificate = """
+-----BEGIN CERTIFICATE-----
+MIIBdzCCAR2gAwIBAgIULmj2zLNPmHsvc2RY6/jq0NT1tXkwCgYIKoZIzj0EAwIw
+ITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAgFw03NTAxMDEwMDAw
+MDBaGA80MDk2MDEwMTAwMDAwMFowITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWdu
+ZWQgY2VydDBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABKjUzoQLVbXkJvoUu4ol
+O69KjZ9x7w/RAHwonqJKs8fXuhNJp+GvnnkC69Bk7KoWBouCyoeHztgvJFqeY9ji
+7PqjMTAvMC0GA1UdEQQmMCSCD2xhbmRzY2FwZS5sb2NhbIIRKi5sYW5kc2NhcGUu
+bG9jYWwwCgYIKoZIzj0EAwIDSAAwRQIgEhRCGGQpWtMTLBajGUTf5Mwb7OXr6dT1
+XGsNrSNLAtQCIQCRYLPZHhPKRcCYvUUsVXYLVvQv7CXSxVq2gEb2dOk7Ug==
+-----END CERTIFICATE-----
+"""
+expires_at = 67090118400.0
+issued_at = 157766400.0
+for_api = true
+for_gateway = false
+update_at = 1796569599243.0
+
+[certs.cert_type]
+t = "manual"
