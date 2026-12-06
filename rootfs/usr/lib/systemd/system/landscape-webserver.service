@@ -8,11 +8,19 @@ Wants=network-online.target
 
 [Service]
 Type=simple
-# eBPF/XDP and netlink need root, so no User=. The DB, logs and the
-# landscape_init.toml lock live in one directory (created by tmpfiles.d).
+# eBPF/XDP and netlink need root, so no User=.
+#
+# StateDirectory creates /var/lib/landscape-router (the SQLite config, the logs
+# and the landscape_init.lock live there) before ExecStart and keeps its mode
+# strict, since the DB holds the UI password hash.
+StateDirectory=landscape-router
+StateDirectoryMode=0700
+# The ?mode=rwc suffix is what lets SQLite create the file on first start:
+# landscape does not pass create_if_missing, so without it the connection fails
+# with "unable to open database file".
 ExecStart=/usr/bin/landscape-webserver \
     --config-dir /var/lib/landscape-router \
-    --db_url sqlite:///var/lib/landscape-router/landscape_db.sqlite \
+    --db_url sqlite:///var/lib/landscape-router/landscape_db.sqlite?mode=rwc \
     --log_path /var/lib/landscape-router/logs \
     --web /usr/lib/landscape-router/static
 Restart=always
