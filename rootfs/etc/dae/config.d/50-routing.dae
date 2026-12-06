@@ -50,6 +50,14 @@ routing {
            regex: '^cdn[0-9]*\.quay\.io$',
            suffix: quayio-production-s3.s3.amazonaws.com) -> proxy_big
 
+    # Registry payloads on additional hosts. Registries that 307 the blob to
+    # S3/CloudFront (public.ecr.aws, registry.k8s.io, gcr.io) are pointless
+    # here: only the manifest would match, the bytes go to the CDN host.
+    domain(suffix: download.docker.com,
+           suffix: mcr.microsoft.com,
+           suffix: registry.gitlab.com,
+           suffix: nvcr.io) -> proxy_big
+
     # GitHub release / archive / raw (github.com web stays small)
     domain(suffix: codeload.github.com,
            suffix: github-cloud.s3.amazonaws.com,
@@ -94,11 +102,22 @@ routing {
            suffix: do.dsp.mp.microsoft.com,
            suffix: update.microsoft.com) -> proxy_big
 
+    # Flatpak / Flathub payloads. dl.flathub.org (Fastly) is the OSTree repo and
+    # object store; its summary/appstream files are small but share the host.
+    # The flathub.org and api.flathub.org frontends stay on proxy_small.
+    domain(suffix: dl.flathub.org) -> proxy_big
+
     # Model / dataset payloads (Conda, Hugging Face CDN)
     domain(suffix: conda.anaconda.org,
            suffix: repo.anaconda.com,
            suffix: hf.co,
            regex: '^cdn-lfs(-[a-z0-9-]+)?\.huggingface\.co$') -> proxy_big
+
+    # Runtime, toolchain and firmware payloads
+    domain(suffix: nodejs.org,
+           suffix: download.pytorch.org,
+           suffix: cdn.kernel.org,
+           suffix: cdn.fwupd.org) -> proxy_big
 
     # Video
     domain(geosite:youtube, geosite:category-media) -> proxy_big
