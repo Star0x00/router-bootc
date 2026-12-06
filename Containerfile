@@ -1,8 +1,8 @@
 # fedora-bootc-router
 #
-# Scope so far: installable, bootable, DHCP, SSH, forwarding,
-# plus dae (eBPF transparent proxy) with sing-box as its SOCKS5 outbound,
-# Sub-Store (quadlet container) and the LAN DHCP server (systemd-networkd).
+# Scope so far: installable, bootable, SSH, plus Landscape (eBPF router, enabled:
+# it now owns interfaces, DHCP and NAT) with two sing-box flow containers
+# (`singbox_big` / `singbox_small` collections) and Sub-Store (quadlet).
 # Forgejo (quadlet container). Remaining containers come later.
 #
 # Rule: static config goes in /usr; only machine-local state belongs in /etc.
@@ -10,13 +10,13 @@ FROM quay.io/fedora/fedora-bootc:44
 
 # ── base packages ──
 RUN dnf -y install --setopt=install_weak_deps=False \
-        systemd-networkd \
         nftables \
         openssh-server \
         jq curl wget iproute iputils tcpdump bind-utils \
         tar rsync vim-enhanced less \
         podman glibc-langpack-en sudo \
-        dnsmasq \
+        podman-docker \
+        iwd iw \
         unzip \
         uv \
     && dnf clean all \
@@ -88,6 +88,14 @@ COPY rootfs/ /
 # dae refuses configs that are group-writable or readable by others (0640 max).
 RUN chmod 0640 /etc/dae/config.dae /etc/dae/config.d/*.dae
 
+# The shipped landscape_init.toml is only importable by the binary that wrote it,
+# and a mismatch there means a box that boots without an address. Fail the build
+# instead of finding out on first boot.
+RUN set -eux; \
+    want=$(sed -n 's/^version = "\(.*\)"$/\1/p' /usr/share/network-services/landscape/landscape_init.toml); \
+    got=$(/usr/bin/landscape-webserver --version | awk '{print $NF}'); \
+    test "$want" = "$got"
+
 # ── enable / mask (bootc cannot start units at build time) ──
 RUN systemctl mask \
         NetworkManager.service \
@@ -95,11 +103,14 @@ RUN systemctl mask \
         firewalld.service \
         systemd-resolved.service \
     && systemctl enable \
-        systemd-networkd.service \
-        systemd-networkd-wait-online.service \
         sshd.service \
         nftables.service \
-        local-dns.service
+        landscape-webserver.service \
+        singbox-fetch@big.service \
+        singbox-fetch@small.service \
+        podman-network.service \
+        podman.socket \
+        iwd.service
 # Quadlet units under /usr/share/containers/systemd are generated at boot;
 # their [Install] section makes them start without an explicit enable.
 
@@ -107,8 +118,9 @@ RUN systemctl mask \
 # systemd-resolved is masked, so /etc/resolv.conf must be a real file: the base
 # image ships it as a symlink to /run/systemd/resolve/stub-resolv.conf, which is
 # only created by resolved at runtime (a dangling symlink means no resolver).
-# Host queries go through dae's eBPF DNS interception, same as the old NixOS
-# setup; LAN clients get 10.10.10.1 from the DHCP server and dae answers them.
+# The host itself uses public resolvers: router.lan names are answered by
+# Landscape for LAN clients, not here, so a dead Landscape cannot take the
+# router's own updates down with it.
 RUN echo 'router' > /etc/hostname \
     && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && printf 'LANG=en_US.UTF-8\n' > /etc/locale.conf \

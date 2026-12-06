@@ -1,0 +1,172 @@
+# Landscape's first-boot config, imported when /var/lib/landscape-router has no
+# landscape_init.lock yet (see seed-init.sh).
+#
+# The interface/DHCP/routing half is what
+#   landscape-webserver config --wan-iface eno1 --wan-mode dhcp \
+#       --lan-iface br-lan --lan-ip 10.10.10.1/24 --lan-member enp0s20f0u1 \
+#       --lan-dhcp-range 10.10.10.2-10.10.10.100 --lan-dhcp-lease 4000 \
+#       --enable nat,route-wan,route-lan
+# emits; the DNS sections at the end are added by hand (the CLI has no flags for
+# them). An import only accepts the version that wrote the file, so the
+# Containerfile asserts that `version` below matches the shipped binary.
+version = "0.28.3"
+
+[config.auth]
+
+[config.web]
+
+[config.log]
+
+[config.store]
+
+[config.metric]
+
+[config.dns]
+
+[config.lan_hostname]
+
+[config.ui]
+
+[config.time]
+
+[config.gateway]
+
+[[ifaces]]
+name = "eno1"
+create_dev_type = "no_need_to_create"
+zone_type = "wan"
+enable_in_boot = true
+wifi_mode = "undefined"
+update_at = 1796564360204.0
+
+[[ifaces]]
+name = "br-lan"
+create_dev_type = "bridge"
+zone_type = "lan"
+enable_in_boot = true
+wifi_mode = "undefined"
+update_at = 1796564360204.0
+
+[[ifaces]]
+name = "enp0s20f0u1"
+create_dev_type = "no_need_to_create"
+controller_name = "br-lan"
+zone_type = "undefined"
+enable_in_boot = true
+wifi_mode = "undefined"
+update_at = 1796564360204.0
+
+[[wan_links]]
+id = "0b848bfb-b06c-409f-8d27-aea066e99851"
+name = "eno1"
+attach_iface_name = "eno1"
+link_chain_id = 0
+update_at = 1796564360204.0
+
+[wan_links.kind]
+t = "ethernet"
+
+[wan_links.v4]
+enable = true
+
+[wan_links.v4.model]
+t = "dhcp_client"
+default_router = true
+custome_opts = []
+
+[wan_links.pd]
+enable = false
+mac = "00:00:00:00:00:00"
+
+[wan_links.nat]
+enable = true
+
+[wan_links.nat.tcp_range]
+start = 32768
+end = 65535
+
+[wan_links.nat.udp_range]
+start = 32768
+end = 65535
+
+[wan_links.nat.icmp_in_range]
+start = 32768
+end = 65535
+
+[wan_links.firewall]
+enable = false
+
+[wan_links.mss]
+enable = false
+
+[wan_links.health_check]
+enable = false
+
+[wan_links.health_check.probe]
+t = "icmp"
+targets = []
+probe_gateway = false
+
+[[dhcpv4_services]]
+iface_name = "br-lan"
+enable = true
+update_at = 1796564360204.0
+
+[dhcpv4_services.config]
+ip_range_start = "10.10.10.2"
+ip_range_end = "10.10.10.100"
+server_ip_addr = "10.10.10.1"
+network_mask = 24
+address_lease_time = 4000
+custom_options = []
+
+[[route_lans]]
+iface_name = "br-lan"
+enable = true
+update_at = 1796564360204.0
+
+[[route_wans]]
+iface_name = "eno1"
+enable = true
+update_at = 1796564360204.0
+
+# LAN resolver: one plain upstream, used by the catch-all rule below.
+[[dns_upstream_configs]]
+id = "11111111-1111-1111-1111-111111111111"
+name = "public"
+remark = "Upstream for LAN clients until the UI has a real profile"
+mode = { t = "plaintext" }
+ips = ["223.5.5.5", "223.6.6.6"]
+port = 53
+enable_ip_validation = false
+
+# Catch-all so a fresh box answers queries; per-flow rules replace it later.
+[[dns_rules]]
+id = "22222222-2222-2222-2222-222222222222"
+name = "default"
+index = 1
+enable = true
+upstream_id = "11111111-1111-1111-1111-111111111111"
+flow_id = 0
+filter = "unfilter"
+source = []
+
+[dns_rules.mark]
+action = { t = "keep_going" }
+allow_reuse_port = false
+flow_id = 0
+
+# *.router.lan (Caddy vhosts) answered locally, like dnsmasq's address= used to.
+[[dns_redirects]]
+name = "router.lan"
+remark = "LAN vhosts live on the router itself"
+enable = true
+answer_mode = "static_ips"
+result_info = ["10.10.10.1"]
+apply_flows = []
+block_metadata_queries = true
+
+[[dns_redirects.match_rules]]
+t = "config"
+match_type = "domain"
+value = "router.lan"

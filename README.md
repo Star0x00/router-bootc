@@ -11,13 +11,17 @@ This repository has a container that can become my homelab server in charge of n
 | LAN        | `enp0s20f0u1` (USB RTL8153), `10.10.10.1/24`                 |
 | Root SSH   | see rootfs/etc/ssh/authorized_keys/root(./rootfs/etc/ssh/authorized_keys/root) |
 | Base image | `quay.io/fedora/fedora-bootc:44`                             |
-| Service    | `sub-store` `singbox` `throne` `dae` `caddy` `dsh`          |
-| LAN names  | `*.router.lan` → `10.10.10.1` (dnsmasq)                    |
+| Service    | `sub-store` `singbox-big` `singbox-small` `landscape` `dae` `throne` `caddy` `dsh` |
+| LAN names  | `*.router.lan` → `10.10.10.1` (Landscape DNS)               |
 
 ## Layout
 
 ```text
 ├── Containerfile.dsh                                        # standalone image for the dsh quadlet
+├── Containerfile.edge                                       # Landscape flow-edge proxy image
+├── archive                                                 # configs taken out of the image
+│   ├── dnsmasq                                             # old LAN resolver + its unit
+│   └── networkd                                            # old LAN/WAN profiles
 ├── .github
 │   └── workflows
 │       └── build.yml                                       # CI: build + lint + push to GHCR
@@ -36,6 +40,8 @@ This repository has a container that can become my homelab server in charge of n
 │   │   │   │   ├── 40-group.dae
 │   │   │   │   └── 50-routing.dae
 │   │   │   └── config.dae
+│   │   ├── iwd                                             # wifi station (association + DHCP)
+│   │   │   └── main.conf
 │   │   └── ssh
 │   │       ├── authorized_keys                             # ssh key
 │   │       │   └── root
@@ -54,9 +60,6 @@ This repository has a container that can become my homelab server in charge of n
 │       │   ├── sysctl.d
 │       │   │   └── 90-ip-forwarding.conf                   # enable IPv4 forwarding
 │       │   ├── systemd
-│       │   │   ├── network                                 # systemd-networkd
-│       │   │   │   ├── 10-lan.network                      # LAN address + DHCP server
-│       │   │   │   └── 10-wan.network                      # WAN DHCP client
 │       │   │   └── system                                  # systemd service units
 │       │   │       ├── dae.service.d
 │       │   │       │   └── 10-sing-box-and-assets.conf     # start after sing-box, seed assets
@@ -64,10 +67,12 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       │   └── 10-use-local-rules.conf         # load the rules shipped in the image
 │       │   │       ├── sshd.service.d
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
-│       │   │       ├── landscape-webserver.service         # eBPF router UI, not enabled
+│       │   │       ├── landscape-webserver.service         # eBPF router, owns the network
+│       │   │       │   └── 10-seed-init.conf               # first-boot landscape_init.toml
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
-│       │   │       ├── local-dns.service                   # LAN DNS: 10.10.10.1:53 + router.lan
-│       │   │       ├── sing-box.service                    # sing-box service
+│       │   │       ├── podman-network.service              # create the podman bridge up front
+│       │   │       ├── sing-box.service                    # host sing-box (dae's outbound)
+│       │   │       ├── singbox-fetch@.service              # profile <p> from Sub-Store
 │       │   │       ├── throne.service.d
 │       │   │       │   └── 10-inbound.conf                 # pin Throne inbound to :2081
 │       │   │       └── throne-web.service.d
@@ -86,19 +91,22 @@ This repository has a container that can become my homelab server in charge of n
 │           │       ├── dsh-web.container                   # DeepSeek Harness web UI
 │           │       ├── forgejo.container                   # self-hosted git + push mirrors
 │           │       ├── llama-server.container              # llama translate service
+│           │       ├── singbox-big.container               # Landscape flow edge, singbox_big
+│           │       ├── singbox-small.container             # Landscape flow edge, singbox_small
 │           │       └── sub-store.container                 # sub-store
 │           └── network-services                            # static assets/scripts used by the network services
 │               ├── dae
 │               │   └── seed-assets.sh                      # cp dae geoip/geosite to /var
-│               ├── dnsmasq
-│               │   └── router-lan.conf                     # LAN DNS on 10.10.10.1:53, router.lan zone
+│               ├── landscape
+│               │   ├── landscape_init.toml                 # first-boot network config
+│               │   └── seed-init.sh                        # copy it when /var is empty
 │               ├── llama
 │               │   └── fetch-model.sh                      # download models
 │               ├── nftables
 │               │   └── nftables.conf                       # nftables rules
 │               ├── sing-box
 │               │   ├── base.json                           # sing-box config template
-│               │   └── update.py                           # node update script
+│               │   └── update.py                           # render a Sub-Store profile
 │               └── throne
 │                   └── set-inbound.sh                      # pin Throne's mixed inbound
 ```
@@ -114,9 +122,9 @@ This repository has a container that can become my homelab server in charge of n
 | dsh          | `https://dsh.router.lan`                    |
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
 
-`dae` and `sing-box` are installed but **not** enabled: start them together with
-`systemctl start dae` (dae pulls sing-box and Throne in). LAN devices are no longer
-proxied; they only keep using the router as gateway and DNS server.
+`dae` and its host `sing-box` are installed but **not** enabled: start them with
+`systemctl start dae` (dae pulls sing-box and Throne in). Nothing proxies LAN
+devices now; Landscape does that in the flow containers.
 
 dae has two exits. `proxy_big` is sing-box (`127.0.0.1:2080`) for bulk downloads
 and streaming; `proxy_small` is Throne (`127.0.0.1:2081`) for everything else
@@ -124,19 +132,50 @@ that needs a proxy. The split is by download/CDN host, not by site: web frontend
 (`github.com`, `hub.docker.com`, `pypi.org`, `quay.io`, `huggingface.co`, ...)
 stay on the small pipe. The host list lives in `config.d/50-routing.dae`.
 
-`landscape` ([docs](https://landscape.whileaway.dev/)) is installed from the
-upstream static release but **not** enabled. It is a DNS-driven eBPF router: once
-configured it owns the interfaces, DHCP and NAT, so starting it while dae is
-taking care of the network is a deliberate decision:
+`landscape` ([docs](https://landscape.whileaway.dev/)) is enabled and owns the
+network: interfaces, LAN address, DHCP, DNS and NAT are configured in its UI and
+live in `/var/lib/landscape-router` (SQLite + logs), **not** in this repo. The
+`systemd-networkd` profiles and the `dnsmasq` zone that used to do this are in
+`archive/`; `bootc rollback` brings them back, since `/usr` is what changes.
 
-```sh
-systemctl start landscape-webserver   # UI on https://10.10.10.1:6443, root/root
-```
+That makes the upgrade order matter: Landscape reads its config from `/var`, so
+the box needs a config there before it can come up on its own. That is handled by
+`usr/share/network-services/landscape/landscape_init.toml`,
+which `10-seed-init.conf` copies into `/var/lib/landscape-router` when
+`landscape_init.lock` is absent (Landscape only imports the file before it has
+been set up once; an existing config or lock is never touched). It brings up
+`eno1` as DHCP WAN, `br-lan` with `enp0s20f0u1` as its member, `10.10.10.1/24`,
+DHCPv4 pool `10.10.10.2-10.10.10.100`, NAT and both route services, plus a DNS
+upstream, a catch-all rule and a redirect that answers `*.router.lan` with
+`10.10.10.1` (the job dnsmasq's `address=` used to do).
 
-State is one directory, `/var/lib/landscape-router` (SQLite config + logs). Its
-rules live in that database, not in this repo, unless you generate an initial
-`landscape_init.toml` with `landscape-webserver config ...` and let it import on
-first boot.
+An import only accepts the exact version that wrote the file, so the
+Containerfile asserts `version` in that toml matches the shipped binary; bump
+both together. UI on `https://10.10.10.1:6443`, user/pass `root`/`root` — change
+it.
+
+Each proxy pipe is a pair of units, not something Landscape launches:
+
+| container unit          | profile       | Sub-Store collection              | SOCKS for the host |
+| ----------------------- | ------------- | --------------------------------- | ------------------ |
+| `singbox-big.service`   | `singbox_big` | `.../download/collection/singbox_big`   | `10.88.0.1:2080` |
+| `singbox-small.service` | `singbox_small` | `.../download/collection/singbox_small` | `10.88.0.1:2081` |
+
+`singbox-fetch@<profile>.service` renders
+`/var/lib/singbox/<profile>/config.json` with `update.py --profile`, ordered after
+`sub-store.service`; Sub-Store only listens on `127.0.0.1:3001`, so the fetch
+needs neither DNS nor TLS. The container mounts that file read-only and
+`Containerfile.edge` (`just edge`) supplies the rest: upstream's
+`landscape-edge` for the redirect/registration half, sing-box for the proxying,
+and an entrypoint that rewrites the inbounds to tproxy `:12345` plus SOCKS `:2080`.
+
+In Landscape, create two flows whose targets are `Netns / singbox-big` and
+`Netns / singbox-small`. Containers still reach the Docker API through
+`podman.socket` (`/run/docker.sock` symlink), which Landscape's own container page
+uses.
+
+WiFi is `iwd` (`systemctl status iwd`, `iwctl station wlan0 connect <ssid>`);
+it does its own DHCP and leaves DNS alone.
 
 `throne` (formerly Nekoray) is installed from the upstream signed RPM repo at
 `/opt/Throne` with `thronectl` and the packaged `throne.service`, but **not**

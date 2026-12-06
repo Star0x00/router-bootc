@@ -1,7 +1,7 @@
 # LAN reverse proxy for *.router.lan.
 #
-# router.lan is resolved by dnsmasq (local-dns.service) and dae routes that
-# suffix there, so every name below points at 10.10.10.1 from any LAN client.
+# router.lan is answered by Landscape's LAN DNS zone, so every name below points
+# at 10.10.10.1 from any LAN client.
 #
 # HTTPS via Caddy's internal CA: ".lan" is not a public suffix, so no public CA
 # can issue for it, and ACME against a private address would fail anyway.
