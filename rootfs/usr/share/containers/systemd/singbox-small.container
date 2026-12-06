@@ -2,7 +2,7 @@
 Description=sing-box flow edge (small profile)
 Documentation=https://landscape.whileaway.dev/
 Wants=singbox-fetch@small.service landscape-webserver.service
-After=landscape-edge-pull.service singbox-fetch@small.service landscape-webserver.service podman-network.service
+After=singbox-fetch@small.service landscape-webserver.service podman-network.service
 
 [Container]
 # landscape-edge-pull.service owns the registry side, so this container never

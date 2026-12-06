@@ -4,7 +4,7 @@ Documentation=https://landscape.whileaway.dev/
 Wants=singbox-fetch@big.service landscape-webserver.service
 # The redirect handler registers this netns over landscape's unix socket, which
 # only exists once landscape runs; the config comes from the fetch unit.
-After=landscape-edge-pull.service singbox-fetch@big.service landscape-webserver.service podman-network.service
+After=singbox-fetch@big.service landscape-webserver.service podman-network.service
 
 [Container]
 # landscape-edge-pull.service owns the registry side, so this container never
