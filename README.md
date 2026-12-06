@@ -175,9 +175,9 @@ The CI `edge` job builds that image and pushes
 `ghcr.io/star0x00/landscape-edge:latest` (plus a `sha-*` tag). Only
 `landscape-edge-pull.service` is the only thing that talks to the registry: it
 pulls the tag once, and the two quadlets run with `Pull=never`, ordered after it.
-Nothing in this stack starts by itself — the flow containers and the pull unit
-are installed without `[Install]`/`enable`, so the first start is one command
-that pulls and then brings both containers up:
+The big container has an `[Install]` section and comes up at boot; the small one
+and the pull unit do not, and neither does the registry side. Start them by hand,
+one command pulls and then brings both containers up:
 
 ```sh
 systemctl start landscape-edge-pull.service      # pull, then start big + small

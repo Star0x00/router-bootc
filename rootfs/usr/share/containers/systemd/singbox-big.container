@@ -32,3 +32,8 @@ Network=podman
 
 [Service]
 Restart=always
+
+[Install]
+# Auto-start at boot; the small profile stays manual. Quadlet turns this into an
+# enablement symlink, which is what "generated" in `systemctl is-enabled` means.
+WantedBy=multi-user.target
