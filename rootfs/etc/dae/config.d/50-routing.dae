@@ -86,6 +86,14 @@ routing {
            suffix: dl-cdn.alpinelinux.org,
            suffix: geo.mirror.pkgbuild.com) -> proxy_big
 
+    # Windows Update / Microsoft Store content. Delivery Optimization must be
+    # set to LAN-only (DODownloadMode=1) on the clients: its internet P2P pulls
+    # from arbitrary IPs, which no domain rule can catch.
+    domain(suffix: windowsupdate.com,
+           suffix: delivery.mp.microsoft.com,
+           suffix: do.dsp.mp.microsoft.com,
+           suffix: update.microsoft.com) -> proxy_big
+
     # Model / dataset payloads (Conda, Hugging Face CDN)
     domain(suffix: conda.anaconda.org,
            suffix: repo.anaconda.com,

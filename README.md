@@ -120,8 +120,8 @@ proxied; they only keep using the router as gateway and DNS server.
 dae has two exits. `proxy_big` is sing-box (`127.0.0.1:2080`) for bulk downloads
 and streaming: container registry blobs, GitHub release/archive/raw downloads,
 language package registries (npm, PyPI, crates, Go, Maven, Gradle, Rust), OS
-package mirrors (Debian, Ubuntu, Fedora, Alpine, Arch), Conda/Hugging Face
-payloads, YouTube and other media. `proxy_small` is Throne (`127.0.0.1:2081`) for
+package mirrors (Debian, Ubuntu, Fedora, Alpine, Arch), Windows Update,
+Conda/Hugging Face payloads, YouTube and other media. `proxy_small` is Throne (`127.0.0.1:2081`) for
 everything else that needs a proxy. The split is by download/CDN host, not by
 site: web frontends (`github.com`, `hub.docker.com`, `pypi.org`, `quay.io`,
 `huggingface.co`, ...) stay on the small pipe.
