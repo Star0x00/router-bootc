@@ -1,0 +1,15 @@
+[Unit]
+Description=Ensure podman's default bridge network exists
+Documentation=man:podman-network-create(1)
+Wants=network-online.target
+After=network-online.target nftables.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Podman creates its default network lazily, but the sing-box flow containers
+# publish their SOCKS port on that network's gateway, so create it up front.
+ExecStart=/bin/sh -c 'podman network exists podman || podman network create podman'
+
+[Install]
+WantedBy=multi-user.target

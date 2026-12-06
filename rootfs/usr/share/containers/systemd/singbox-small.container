@@ -1,0 +1,27 @@
+[Unit]
+Description=sing-box flow edge (small profile)
+Documentation=https://landscape.whileaway.dev/
+Wants=singbox-fetch@small.service landscape-webserver.service
+After=singbox-fetch@small.service landscape-webserver.service podman-network.service
+
+[Container]
+Image=localhost/landscape-edge:latest
+ContainerName=singbox-small
+Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
+Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
+# 2081 on the gateway is what dae's proxy_small dials today (Throne's loopback
+# inbound stays where it is; different address, so they coexist).
+PublishPort=10.88.0.1:2081:2080
+AddCapability=NET_ADMIN
+AddCapability=BPF
+AddCapability=PERFMON
+Sysctl=net.ipv4.conf.lo.accept_local=1
+Label=ld_flow_edge=1
+Environment=LAND_PROXY_SERVER_PORT=12345
+Network=podman
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

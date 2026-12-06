@@ -3,7 +3,7 @@
 # requires-python = ">=3.14"
 # dependencies = []
 # ///
-"""Build /etc/sing-box/config.json from the Sub-Store subscription.
+"""Build a sing-box config from a Sub-Store collection.
 
 Restored from the NixOS setup (sing-box.nix + gen-singbox-base.mjs):
 
@@ -17,8 +17,14 @@ staged in a temp dir and validated with `sing-box check` before it replaces the
 live one, so a Sub-Store that is not up yet can never truncate a working config.
 
     uv run --no-project update.py [--no-restart]
+    uv run --no-project update.py --profile big --out /var/lib/singbox/big/config.json
+
+Without --profile the `singbox` collection feeds /etc/sing-box/config.json (the
+host instance dae uses). With --profile <p> the `singbox_<p>` collection feeds
+the given path, which is what the flow containers mount.
 """
 
+import argparse
 import grp
 import json
 import logging
@@ -32,8 +38,8 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-SUB_URL = "http://127.0.0.1:3001/qwerhyy123/download/collection/singbox?target=sing-box"
-HEALTH_URL = "http://127.0.0.1:3001/qwerhyy123/api/utils/env"
+BASE_URL = "http://127.0.0.1:3001/qwerhyy123"
+HEALTH_URL = f"{BASE_URL}/api/utils/env"
 CONFIG_FILE = Path("/etc/sing-box/config.json")
 TEMPLATE = Path(__file__).resolve().parent / "base.json"
 SING_BOX, SYSTEMCTL, GROUP = "/usr/bin/sing-box", "/usr/bin/systemctl", "sing-box"
@@ -80,6 +86,11 @@ def get(url: str, timeout: float, attempts: int = 1) -> bytes:
                 raise RefreshError(msg) from error
             time.sleep(5)
     raise AssertionError
+
+
+def sub_url(collection: str) -> str:
+    """Download URL of one Sub-Store collection, rendered for sing-box."""
+    return f"{BASE_URL}/download/collection/{collection}?target=sing-box"
 
 
 def wait_for_substore() -> None:
@@ -180,9 +191,9 @@ def check(path: Path) -> None:
         raise RefreshError(msg)
 
 
-def install(payload: bytes) -> bool:
+def install(target: Path, payload: bytes) -> bool:
     """Write config.json atomically. Return False when it was unchanged."""
-    config_dir = CONFIG_FILE.parent
+    config_dir = target.parent
     config_dir.mkdir(mode=0o750, parents=True, exist_ok=True)
     as_root = os.geteuid() == 0
     gid = grp.getgrnam(GROUP).gr_gid if as_root else os.getgid()
@@ -190,7 +201,7 @@ def install(payload: bytes) -> bool:
         os.chown(config_dir, 0, gid)
     config_dir.chmod(0o750)
 
-    if CONFIG_FILE.exists() and CONFIG_FILE.read_bytes() == payload:
+    if target.exists() and target.read_bytes() == payload:
         return False
 
     staged = config_dir / ".config.json"
@@ -198,17 +209,30 @@ def install(payload: bytes) -> bool:
     if as_root:
         os.chown(staged, 0, gid)
     staged.chmod(0o640)
-    _ = staged.replace(CONFIG_FILE)
+    _ = staged.replace(target)
     return True
 
 
 def main() -> int:
-    """Refresh the sing-box config and return the process exit code."""
+    """Refresh one sing-box config and return the process exit code."""
+    parser = argparse.ArgumentParser(description="Refresh a sing-box config from Sub-Store")
+    parser.add_argument(
+        "--profile",
+        help="collection suffix: singbox_<profile> instead of the singbox collection",
+    )
+    parser.add_argument("--out", type=Path, help="config path to write")
+    parser.add_argument("--no-restart", action="store_true")
+    args = parser.parse_args()
+
+    collection = f"singbox_{args.profile}" if args.profile else "singbox"
+    target = args.out or CONFIG_FILE
+    unit = f"singbox-{args.profile}.service" if args.profile else "sing-box.service"
+
     logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stderr)
     try:
         wait_for_substore()
         template: dict[str, Any] = json.loads(TEMPLATE.read_bytes())
-        sub: dict[str, Any] = json.loads(get(SUB_URL, timeout=60, attempts=3))
+        sub: dict[str, Any] = json.loads(get(sub_url(collection), timeout=60, attempts=3))
         config, pinned = build_config(sub, template)
         payload = (json.dumps(config, ensure_ascii=False, indent=2) + "\n").encode()
         with tempfile.TemporaryDirectory(prefix="sing-box-") as workdir:
@@ -217,25 +241,25 @@ def main() -> int:
             check(staged)
     except (RefreshError, ValueError, OSError) as error:
         # Never break a working daemon over a failed refresh.
-        if CONFIG_FILE.exists():
+        if target.exists():
             log.error("%s; keeping the existing config", error)  # noqa: TRY400
             return 0
         log.error("%s; no usable config", error)  # noqa: TRY400
         return 1
 
-    if not install(payload):
+    if not install(target, payload):
         log.info("config unchanged, not restarting")
         return 0
 
-    log.info("wrote %s", CONFIG_FILE)
+    log.info("wrote %s", target)
     if pinned:
         log.info("dropped tls.certificate_sha256 from %d nodes", pinned)
 
-    if "--no-restart" not in sys.argv:
+    if not args.no_restart:
         # --no-block: as ExecStartPre sing-box is not running yet, and waiting
         # for the restart job would deadlock.
         _ = subprocess.run(  # noqa: S603
-            [SYSTEMCTL, "--no-block", "try-restart", "sing-box.service"], check=False
+            [SYSTEMCTL, "--no-block", "try-restart", unit], check=False
         )
 
     return 0
