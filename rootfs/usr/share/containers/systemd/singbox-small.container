@@ -1,13 +1,14 @@
 [Unit]
 Description=sing-box flow edge (small profile)
 Documentation=https://landscape.whileaway.dev/
-Wants=singbox-fetch@small.service landscape-webserver.service
-After=singbox-fetch@small.service landscape-webserver.service podman-network.service
+Wants=landscape-edge-pull.service singbox-fetch@small.service landscape-webserver.service
+After=landscape-edge-pull.service singbox-fetch@small.service landscape-webserver.service podman-network.service
 
 [Container]
+# landscape-edge-pull.service owns the registry side; this quadlet only pulls
+# when the image is missing locally (fresh box, failed first pull).
+Pull=missing
 Image=ghcr.io/star0x00/landscape-edge:latest
-# Re-pull when the tag moved: CI rebuilds the image in place.
-Pull=newer
 ContainerName=singbox-small
 Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro

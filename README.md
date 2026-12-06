@@ -68,6 +68,7 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       │   └── 10-use-local-rules.conf         # load the rules shipped in the image
 │       │   │       ├── sshd.service.d
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
+│       │   │       ├── landscape-edge-pull.service         # the only podman pull
 │       │   │       ├── landscape-webserver.service         # eBPF router, owns the network
 │       │   │       │   └── 10-seed-init.conf               # first-boot landscape_init.toml
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
@@ -171,8 +172,16 @@ redirect/registration half, sing-box for the proxying, and an entrypoint that
 rewrites the inbounds to tproxy `:12345` plus SOCKS `:2080`.
 
 The CI `edge` job builds that image and pushes
-`ghcr.io/star0x00/landscape-edge:latest` (plus a `sha-*` tag), which is what the
-quadlets pull, with `Pull=newer` so a rebuilt `latest` is picked up on restart.
+`ghcr.io/star0x00/landscape-edge:latest` (plus a `sha-*` tag). Only
+`landscape-edge-pull.service` talks to the registry: it pulls the tag once, and
+the two quadlets are ordered after it with `Pull=missing`, so a container start
+never re-checks the registry. To pick up a rebuild, restart that unit — it
+re-pulls and then restarts both flow containers:
+
+```sh
+systemctl restart landscape-edge-pull.service
+```
+
 `just edge` builds the same image locally.
 
 In Landscape, create two flows whose targets are `Netns / singbox-big` and
