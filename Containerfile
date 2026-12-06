@@ -112,6 +112,7 @@ RUN systemctl mask \
         sshd.service \
         nftables.service \
         landscape-webserver.service \
+        landscape-edge-netfilter.service \
         singbox-fetch@big.service \
         singbox-fetch@small.service \
         podman-network.service \

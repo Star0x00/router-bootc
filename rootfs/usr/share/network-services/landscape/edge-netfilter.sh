@@ -5,14 +5,15 @@
 # so every flow packet was silently dropped before it ever reached the proxy.
 #
 # Accept the router's LAN interface before netavark's rules, both directions
-# (requests into the container, replies back out). netavark rebuilds its table
-# on every container start, so the flow-edge quadlets run this afterwards.
+# (requests into the container, replies back out). Run by
+# landscape-edge-netfilter.service after the flow containers have made netavark
+# create its table; the insert is idempotent, so it is safe to re-run.
 set -euo pipefail
 
 lan_interface=${1:-enp0s20f0u1}
-# netavark sets up the container network before the container process starts,
-# but a start that races us is cheaper to handle with a short retry than with
-# an ordering rule that would also pull this script into everything else.
+# The unit is ordered after the flow containers, but podman may still be
+# finishing their network setup; a short retry beats a hard ordering on every
+# container in the image.
 for _ in $(seq 20); do
     if nft list chain inet netavark FORWARD >/dev/null 2>&1; then
         break
