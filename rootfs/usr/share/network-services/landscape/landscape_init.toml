@@ -40,18 +40,9 @@ wifi_mode = "undefined"
 update_at = 1796564360204.0
 
 [[ifaces]]
-name = "br-lan"
-create_dev_type = "bridge"
-zone_type = "lan"
-enable_in_boot = true
-wifi_mode = "undefined"
-update_at = 1796564360204.0
-
-[[ifaces]]
 name = "enp0s20f0u1"
 create_dev_type = "no_need_to_create"
-controller_name = "br-lan"
-zone_type = "undefined"
+zone_type = "lan"
 enable_in_boot = true
 wifi_mode = "undefined"
 update_at = 1796564360204.0
@@ -935,7 +926,7 @@ flow_id = 0
 t = "keep_going"
 
 [[dhcpv4_services]]
-iface_name = "br-lan"
+iface_name = "enp0s20f0u1"
 enable = true
 update_at = 1796564360204.0
 
@@ -960,7 +951,7 @@ next_update_at = 1796663187844.0
 geo_keys = []
 
 [[route_lans]]
-iface_name = "br-lan"
+iface_name = "enp0s20f0u1"
 enable = true
 update_at = 1796564360204.0
 
