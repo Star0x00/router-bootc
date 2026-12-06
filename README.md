@@ -68,7 +68,7 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       │   └── 10-use-local-rules.conf         # load the rules shipped in the image
 │       │   │       ├── sshd.service.d
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
-│       │   │       ├── landscape-edge-pull.service         # the only podman pull
+│       │   │       ├── landscape-edge-pull.service         # the only podman pull, manual
 │       │   │       ├── landscape-webserver.service         # eBPF router, owns the network
 │       │   │       │   └── 10-seed-init.conf               # first-boot landscape_init.toml
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
@@ -173,13 +173,15 @@ rewrites the inbounds to tproxy `:12345` plus SOCKS `:2080`.
 
 The CI `edge` job builds that image and pushes
 `ghcr.io/star0x00/landscape-edge:latest` (plus a `sha-*` tag). Only
-`landscape-edge-pull.service` talks to the registry: it pulls the tag once, and
-the two quadlets are ordered after it with `Pull=missing`, so a container start
-never re-checks the registry. To pick up a rebuild, restart that unit — it
-re-pulls and then restarts both flow containers:
+`landscape-edge-pull.service` is the only thing that talks to the registry: it
+pulls the tag once, and the two quadlets run with `Pull=never`, ordered after it.
+Nothing in this stack starts by itself — the flow containers and the pull unit
+are installed without `[Install]`/`enable`, so the first start is one command
+that pulls and then brings both containers up:
 
 ```sh
-systemctl restart landscape-edge-pull.service
+systemctl start landscape-edge-pull.service      # pull, then start big + small
+systemctl restart landscape-edge-pull.service    # re-pull and restart them
 ```
 
 `just edge` builds the same image locally.

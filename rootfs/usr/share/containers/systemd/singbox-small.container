@@ -1,13 +1,13 @@
 [Unit]
 Description=sing-box flow edge (small profile)
 Documentation=https://landscape.whileaway.dev/
-Wants=landscape-edge-pull.service singbox-fetch@small.service landscape-webserver.service
+Wants=singbox-fetch@small.service landscape-webserver.service
 After=landscape-edge-pull.service singbox-fetch@small.service landscape-webserver.service podman-network.service
 
 [Container]
-# landscape-edge-pull.service owns the registry side; this quadlet only pulls
-# when the image is missing locally (fresh box, failed first pull).
-Pull=missing
+# landscape-edge-pull.service owns the registry side, so this container never
+# touches ghcr itself. Start that unit first if the image is missing.
+Pull=never
 Image=ghcr.io/star0x00/landscape-edge:latest
 ContainerName=singbox-small
 Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
@@ -25,6 +25,3 @@ Network=podman
 
 [Service]
 Restart=always
-
-[Install]
-WantedBy=multi-user.target
