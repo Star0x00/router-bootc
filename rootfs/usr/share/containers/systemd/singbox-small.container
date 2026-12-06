@@ -27,6 +27,9 @@ Network=podman
 
 [Service]
 Restart=always
+# See singbox-big.container: netavark's invalid-state drop would swallow every
+# packet landscape forwards into this netns.
+ExecStartPost=/usr/share/network-services/landscape/edge-netfilter.sh
 
 [Install]
 # Auto-start at boot, same as the big profile.

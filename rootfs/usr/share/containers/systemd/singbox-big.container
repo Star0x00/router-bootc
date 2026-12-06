@@ -32,6 +32,9 @@ Network=podman
 
 [Service]
 Restart=always
+# netavark drops what conntrack calls invalid in its FORWARD chain, which is
+# exactly how landscape delivers this container's flow traffic.
+ExecStartPost=/usr/share/network-services/landscape/edge-netfilter.sh
 
 [Install]
 # Auto-start at boot. Quadlet turns this into an enablement symlink, which is
