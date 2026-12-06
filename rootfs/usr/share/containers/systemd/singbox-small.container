@@ -14,6 +14,8 @@ Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
 # 2081 on the gateway is what dae's proxy_small dials today (Throne's loopback
 # inbound stays where it is; different address, so they coexist).
+# Clash API / web UI, loopback only; Caddy puts it behind https.
+PublishPort=127.0.0.1:9092:9090
 PublishPort=10.88.0.1:2081:2080
 AddCapability=NET_ADMIN
 AddCapability=BPF

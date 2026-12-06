@@ -35,6 +35,17 @@ singbox.router.lan {
 	reverse_proxy 127.0.0.1:9090
 }
 
+# The two flow containers' sing-box instances (clash API + metacubexd UI at
+# /ui/). Same reasoning as singbox.router.lan: no auth of their own, so only
+# through this vhost.
+big.router.lan {
+	reverse_proxy 127.0.0.1:9091
+}
+
+small.router.lan {
+	reverse_proxy 127.0.0.1:9092
+}
+
 # Throne web UI (thronectl web, 127.0.0.1:9096). Password-protected admin
 # surface; 502 until `systemctl start throne throne-web`. Caddy forwards the
 # Host unchanged, which the gateway needs (it rejects unknown hosts).

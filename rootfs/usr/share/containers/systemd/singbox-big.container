@@ -19,6 +19,8 @@ Volume=/var/lib/singbox/big/config.json:/etc/sing-box/config.json:ro,Z
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
 # Published on the podman gateway only, so the host can use this pipe without
 # putting a proxy on the LAN. 2080 is what dae's proxy_big dials.
+# Clash API / web UI, loopback only; Caddy puts it behind https.
+PublishPort=127.0.0.1:9091:9090
 PublishPort=10.88.0.1:2080:2080
 AddCapability=NET_ADMIN
 AddCapability=BPF

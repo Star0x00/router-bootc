@@ -36,6 +36,12 @@ jq --argjson port "$port" '
     | if .experimental.cache_file then
         .experimental.cache_file.path = "/run/sing-box/cache.db"
       else . end
+    # The Clash API is also where the dashboard is served. The profile already
+    # has sing-box download it, so the only change is the listen address: eth0
+    # instead of loopback, so the quadlet can publish it.
+    | .experimental = (.experimental // {})
+    | .experimental.clash_api = ((.experimental.clash_api // {})
+        + {external_controller: "0.0.0.0:9090"})
 ' "$source_config" > "$runtime_config"
 
 sing-box check -c "$runtime_config"
