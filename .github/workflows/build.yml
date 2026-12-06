@@ -17,6 +17,9 @@ env:
   # Standalone DeepSeek Harness image, built from Containerfile.dsh and pulled
   # at boot by the dsh-web quadlet.
   IMAGE_DSH: ghcr.io/star0x00/dsh
+  # Landscape flow-edge proxy image, built from Containerfile.edge and pulled by
+  # the singbox-big/small quadlets.
+  IMAGE_EDGE: ghcr.io/star0x00/landscape-edge
 
 concurrency:
   group: build-${{ github.ref }}
@@ -121,5 +124,53 @@ jobs:
             echo "| dsh | \`${{ steps.ver.outputs.version }}\` |"
             echo "| Base | \`docker.io/library/node:26.13.0-slim\` |"
             echo "| Size | $(podman image inspect --format '{{.Size}}' "$IMAGE_DSH:${{ steps.ver.outputs.minor }}" | numfmt --to=iec) |"
+            echo "| Pushed | ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  edge:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install just
+        run: sudo apt-get update && sudo apt-get install -y just && just --version
+
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Build image
+        run: just edge latest "sha-${GITHUB_SHA::12}"
+
+      # Nothing here can attach eBPF without a kernel and NET_ADMIN, so this only
+      # proves the pieces the entrypoint depends on made it into the image.
+      - name: Smoke test image
+        run: |
+          podman run --rm --entrypoint sh "$IMAGE_EDGE:latest" -c '
+            sing-box version
+            jq --version
+            test -x /app/redirect_pkg_handler
+            test -x /app/edge-start.sh'
+
+      - name: Push image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          podman push "$IMAGE_EDGE:sha-${GITHUB_SHA::12}"
+          podman push "$IMAGE_EDGE:latest"
+
+      - name: Write summary
+        run: |
+          {
+            echo '### landscape-edge'
+            echo
+            echo '| Item | Value |'
+            echo '|---|---|'
+            echo "| Image | \`$IMAGE_EDGE:sha-${GITHUB_SHA::12}\` |"
+            echo '| Base | `ghcr.io/thisseanzhang/landscape-edge` + `debian:stable-slim` |'
+            echo "| Size | $(podman image inspect --format '{{.Size}}' "$IMAGE_EDGE:latest" | numfmt --to=iec) |"
             echo "| Pushed | ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }} |"
           } >> "$GITHUB_STEP_SUMMARY"

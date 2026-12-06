@@ -19,6 +19,7 @@ This repository has a container that can become my homelab server in charge of n
 ```text
 ├── Containerfile.dsh                                        # standalone image for the dsh quadlet
 ├── Containerfile.edge                                       # Landscape flow-edge proxy image
+│                                                             # (CI pushes it to ghcr.io)
 ├── archive                                                 # configs taken out of the image
 │   ├── dnsmasq                                             # old LAN resolver + its unit
 │   └── networkd                                            # old LAN/WAN profiles
@@ -165,9 +166,14 @@ Each proxy pipe is a pair of units, not something Landscape launches:
 `/var/lib/singbox/<profile>/config.json` with `update.py --profile`, ordered after
 `sub-store.service`; Sub-Store only listens on `127.0.0.1:3001`, so the fetch
 needs neither DNS nor TLS. The container mounts that file read-only and
-`Containerfile.edge` (`just edge`) supplies the rest: upstream's
-`landscape-edge` for the redirect/registration half, sing-box for the proxying,
-and an entrypoint that rewrites the inbounds to tproxy `:12345` plus SOCKS `:2080`.
+`Containerfile.edge` supplies the rest: upstream's `landscape-edge` for the
+redirect/registration half, sing-box for the proxying, and an entrypoint that
+rewrites the inbounds to tproxy `:12345` plus SOCKS `:2080`.
+
+The CI `edge` job builds that image and pushes
+`ghcr.io/star0x00/landscape-edge:latest` (plus a `sha-*` tag), which is what the
+quadlets pull, with `Pull=newer` so a rebuilt `latest` is picked up on restart.
+`just edge` builds the same image locally.
 
 In Landscape, create two flows whose targets are `Netns / singbox-big` and
 `Netns / singbox-small`. Containers still reach the Docker API through

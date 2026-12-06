@@ -7,7 +7,9 @@ Wants=singbox-fetch@big.service landscape-webserver.service
 After=singbox-fetch@big.service landscape-webserver.service podman-network.service
 
 [Container]
-Image=localhost/landscape-edge:latest
+Image=ghcr.io/star0x00/landscape-edge:latest
+# Re-pull when the tag moved: CI rebuilds the image in place.
+Pull=newer
 ContainerName=singbox-big
 # The profile rendered by singbox-fetch@big.service, mounted where the entrypoint
 # expects a stock sing-box config (it swaps the inbounds for tproxy).

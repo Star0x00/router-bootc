@@ -16,15 +16,17 @@ build tag="latest" sha="":
     if [ -n "{{sha}}" ]; then tags+=(-t "{{registry}}/router-bootc:{{sha}}"); fi
     podman build --pull=always --platform {{platform}} "${tags[@]}" .
 
-# Build the Landscape flow-edge proxy image (optional argument adds a tag)
+# Build the Landscape flow-edge proxy image (optional 2nd argument adds a tag)
 #
-# Landscape runs it as a flow target; it is not part of the bootc image.
-edge tag="latest":
+# Not part of the bootc image: CI pushes it to GHCR under the name the
+# singbox-big/small quadlets pull, and Landscape runs it as a flow target.
+edge tag="latest" sha="":
     #!/usr/bin/env bash
     set -euo pipefail
     cd "{{justfile_directory()}}"
-    podman build --pull=always --platform {{platform}} \
-        -t "localhost/landscape-edge:{{tag}}" \
+    tags=(-t "{{registry}}/landscape-edge:{{tag}}")
+    if [ -n "{{sha}}" ]; then tags+=(-t "{{registry}}/landscape-edge:{{sha}}"); fi
+    podman build --pull=always --platform {{platform}} "${tags[@]}" \
         -f Containerfile.edge .
 
 # Build the dsh image the dsh-web quadlet runs (optional argument adds a tag)

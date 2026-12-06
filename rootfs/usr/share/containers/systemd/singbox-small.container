@@ -5,7 +5,9 @@ Wants=singbox-fetch@small.service landscape-webserver.service
 After=singbox-fetch@small.service landscape-webserver.service podman-network.service
 
 [Container]
-Image=localhost/landscape-edge:latest
+Image=ghcr.io/star0x00/landscape-edge:latest
+# Re-pull when the tag moved: CI rebuilds the image in place.
+Pull=newer
 ContainerName=singbox-small
 Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
