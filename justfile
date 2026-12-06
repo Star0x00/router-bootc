@@ -16,6 +16,17 @@ build tag="latest" sha="":
     if [ -n "{{sha}}" ]; then tags+=(-t "{{registry}}/router-bootc:{{sha}}"); fi
     podman build --pull=always --platform {{platform}} "${tags[@]}" .
 
+# Build the Landscape flow-edge proxy image (optional argument adds a tag)
+#
+# Landscape runs it as a flow target; it is not part of the bootc image.
+edge tag="latest":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    podman build --pull=always --platform {{platform}} \
+        -t "localhost/landscape-edge:{{tag}}" \
+        -f Containerfile.edge .
+
 # Build the dsh image the dsh-web quadlet runs (optional argument adds a tag)
 dsh tag="":
     #!/usr/bin/env bash

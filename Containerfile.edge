@@ -1,0 +1,46 @@
+# Landscape flow-edge image.
+#
+# Landscape steers a flow into a container's netns and expects that container to
+# register itself and to accept the redirected traffic on a transparent port.
+# The registration half (`redirect_pkg_handler` + the local-table setup) is
+# upstream's own bundle, so this image starts FROM it. sing-box is added on top:
+# it proxies with the profile mounted at /etc/sing-box/config.json, which the
+# quadlets render from a Sub-Store collection (`singbox_big` / `singbox_small`).
+#
+# Build with `just edge`; the quadlets in rootfs/.../containers/systemd run it.
+ARG SINGBOX_VERSION=1.14.4
+ARG EDGE_BASE=ghcr.io/thisseanzhang/landscape-edge:latest
+
+FROM debian:stable-slim AS singbox
+ARG SINGBOX_VERSION
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates curl \
+    && rm -rf /var/lib/apt/lists/*
+RUN set -eux; \
+    case "$(uname -m)" in \
+        x86_64) arch=amd64 ;; \
+        aarch64) arch=arm64 ;; \
+        *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    name="sing-box-${SINGBOX_VERSION}-linux-${arch}"; \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/sing-box.tar.gz \
+        "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VERSION}/${name}.tar.gz"; \
+    tar -xzf /tmp/sing-box.tar.gz -C /tmp; \
+    install -m 0755 "/tmp/${name}/sing-box" /usr/local/bin/sing-box; \
+    rm -rf /tmp/sing-box.tar.gz "/tmp/${name}"; \
+    /usr/local/bin/sing-box version
+
+FROM ${EDGE_BASE} AS edge
+
+FROM debian:stable-slim
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates iproute2 jq \
+    && rm -rf /var/lib/apt/lists/*
+
+COPY --from=singbox /usr/local/bin/sing-box /usr/local/bin/sing-box
+# start.sh, redirect_pkg_handler and the demo server, straight from upstream.
+COPY --from=edge /app /app
+COPY rootfs-edge/ /
+
+# Replaces upstream's start.sh, which would run the demo server instead.
+ENTRYPOINT ["/app/edge-start.sh"]
