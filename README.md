@@ -64,6 +64,7 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │       │   └── 10-use-local-rules.conf         # load the rules shipped in the image
 │       │   │       ├── sshd.service.d
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
+│       │   │       ├── landscape-webserver.service         # eBPF router UI, not enabled
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
 │       │   │       ├── local-dns.service                   # LAN DNS: 10.10.10.1:53 + router.lan
 │       │   │       ├── sing-box.service                    # sing-box service
@@ -122,6 +123,20 @@ and streaming; `proxy_small` is Throne (`127.0.0.1:2081`) for everything else
 that needs a proxy. The split is by download/CDN host, not by site: web frontends
 (`github.com`, `hub.docker.com`, `pypi.org`, `quay.io`, `huggingface.co`, ...)
 stay on the small pipe. The host list lives in `config.d/50-routing.dae`.
+
+`landscape` ([docs](https://landscape.whileaway.dev/)) is installed from the
+upstream static release but **not** enabled. It is a DNS-driven eBPF router: once
+configured it owns the interfaces, DHCP and NAT, so starting it while dae is
+taking care of the network is a deliberate decision:
+
+```sh
+systemctl start landscape-webserver   # UI on https://10.10.10.1:6443, root/root
+```
+
+State is one directory, `/var/lib/landscape-router` (SQLite config + logs). Its
+rules live in that database, not in this repo, unless you generate an initial
+`landscape_init.toml` with `landscape-webserver config ...` and let it import on
+first boot.
 
 `throne` (formerly Nekoray) is installed from the upstream signed RPM repo at
 `/opt/Throne` with `thronectl` and the packaged `throne.service`, but **not**

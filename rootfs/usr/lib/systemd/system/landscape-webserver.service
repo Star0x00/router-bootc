@@ -1,0 +1,24 @@
+[Unit]
+Description=Landscape Router (eBPF router, UI on :6443)
+Documentation=https://landscape.whileaway.dev/
+After=network-online.target
+Wants=network-online.target
+# Deliberately not enabled: once configured it owns interfaces, DHCP and NAT,
+# which must not happen while dae still serves the router. Start it by hand.
+
+[Service]
+Type=simple
+# eBPF/XDP and netlink need root, so no User=. The DB, logs and the
+# landscape_init.toml lock live in one directory (created by tmpfiles.d).
+ExecStart=/usr/bin/landscape-webserver \
+    --config-dir /var/lib/landscape-router \
+    --db_url sqlite:///var/lib/landscape-router/landscape_db.sqlite \
+    --log_path /var/lib/landscape-router/logs \
+    --web /usr/lib/landscape-router/static
+Restart=always
+RestartSec=5
+LimitMEMLOCK=infinity
+LimitNOFILE=1048576
+
+[Install]
+WantedBy=multi-user.target

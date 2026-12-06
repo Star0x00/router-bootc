@@ -17,6 +17,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
         tar rsync vim-enhanced less \
         podman glibc-langpack-en sudo \
         dnsmasq \
+        unzip \
         uv \
     && dnf clean all \
     && rm -rf /var/cache/dnf /var/cache/libdnf5
@@ -54,6 +55,32 @@ RUN curl -fsSL -o /etc/yum.repos.d/throne.repo https://throneproj.github.io/Thro
     && test -x /opt/Throne/Throne \
     && test -x /opt/Throne/ThroneCore \
     && command -v thronectl
+
+# ── landscape: eBPF router (DNS-driven flows), installed but not enabled ──
+# Takes over interfaces, DHCP and NAT once it is configured, so it must be
+# started on purpose (see README). Upstream ships a static musl binary plus the
+# web assets in a separate zip; the static build keeps the image free of a
+# glibc version dependency.
+ARG LANDSCAPE_VERSION=0.28.3
+# A landscape_init.toml is only importable by the same version, so bump this
+# together with any config file shipped for it.
+RUN set -eux; \
+    case "$(uname -m)" in \
+        x86_64) arch=x86_64 ;; \
+        aarch64) arch=aarch64 ;; \
+        *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
+    esac; \
+    base="https://github.com/ThisSeanZhang/landscape/releases/download/v${LANDSCAPE_VERSION}"; \
+    curl -fsSL --retry 3 --retry-all-errors -o /usr/bin/landscape-webserver \
+        "${base}/landscape-webserver-${arch}-static"; \
+    chmod 0755 /usr/bin/landscape-webserver; \
+    curl -fsSL --retry 3 --retry-all-errors -o /tmp/static.zip "${base}/static.zip"; \
+    unzip -q /tmp/static.zip -d /tmp/landscape-static; \
+    install -d /usr/lib/landscape-router/static; \
+    cp -a /tmp/landscape-static/static/. /usr/lib/landscape-router/static/; \
+    rm -rf /tmp/static.zip /tmp/landscape-static; \
+    test -f /usr/lib/landscape-router/static/index.html; \
+    /usr/bin/landscape-webserver --version
 
 # ── static config ──
 COPY rootfs/ /
