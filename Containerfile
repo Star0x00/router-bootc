@@ -97,11 +97,17 @@ RUN set -eux; \
     test "$want" = "$got"
 
 # ── enable / mask (bootc cannot start units at build time) ──
+# Landscape needs :53, so systemd-resolved goes away entirely. Its socket units
+# are masked too: on a box where the resolver had been started, they keep
+# socket-activating it back and Landscape's DNS listener dies with "address
+# already in use".
 RUN systemctl mask \
         NetworkManager.service \
         NetworkManager-wait-online.service \
         firewalld.service \
         systemd-resolved.service \
+        systemd-resolved-varlink.socket \
+        systemd-resolved-monitor.socket \
     && systemctl enable \
         sshd.service \
         nftables.service \
