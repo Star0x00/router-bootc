@@ -1,13 +1,8 @@
-# OCI references must be lowercase and GHCR keeps the owner's casing (Star0x00),
-# so the registry namespace is spelled out here instead of being interpolated.
+# lowercase: OCI refs, and GHCR keeps the owner's casing (Star0x00).
 registry := "ghcr.io/star0x00"
 platform := "linux/amd64"
 
-# Builds always are --pull=always and --platform linux/amd64 so that a local run
-# and a CI run produce the same thing. CI drives these recipes; the only extra
-# work it does itself is the registry login and the pushes.
-
-# Build the router bootc image (optional 2nd argument adds a tag)
+# Build the router bootc image (optional 2nd argument adds a sha tag)
 build tag="latest" sha="":
     #!/usr/bin/env bash
     set -euo pipefail
@@ -16,10 +11,7 @@ build tag="latest" sha="":
     if [ -n "{{sha}}" ]; then tags+=(-t "{{registry}}/router-bootc:{{sha}}"); fi
     podman build --pull=always --platform {{platform}} "${tags[@]}" .
 
-# Build the Landscape flow-edge proxy image (optional 2nd argument adds a tag)
-#
-# Not part of the bootc image: CI pushes it to GHCR under the name the
-# singbox-big/small quadlets pull, and Landscape runs it as a flow target.
+# Build the Landscape flow-edge proxy image (optional 2nd argument adds a sha tag)
 edge tag="latest" sha="":
     #!/usr/bin/env bash
     set -euo pipefail

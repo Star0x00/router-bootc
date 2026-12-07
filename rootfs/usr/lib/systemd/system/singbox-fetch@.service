@@ -1,20 +1,15 @@
 [Unit]
 Description=Refresh the singbox_%i profile from Sub-Store
 Documentation=https://github.com/Sub-Store
-# Sub-Store has to be answering before the collection can be downloaded, and the
-# container that mounts the file has to wait for it.
 Wants=sub-store.service network-online.target
 After=sub-store.service network-online.target
 Before=singbox-%i.service
-# A Sub-Store that is still starting is the common failure; retry a few times.
 StartLimitIntervalSec=600
 StartLimitBurst=10
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# uv needs a writable HOME and cache; everything stays under the same directory
-# the containers mount their config from.
 Environment=HOME=/var/lib/singbox/%i
 Environment=UV_CACHE_DIR=/var/lib/singbox/uv-cache
 Environment=UV_PYTHON_INSTALL_DIR=/var/lib/singbox/uv-python

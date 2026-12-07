@@ -1,8 +1,7 @@
 [Unit]
 Description=Stop netavark from dropping landscape flow traffic
 Documentation=https://landscape.whileaway.dev/
-# netavark only creates its table once a container network comes up, so wait
-# for the flow containers instead of racing podman's network setup.
+# netavark creates its table only once a container network comes up.
 After=podman.service singbox-big.service singbox-small.service
 Wants=singbox-big.service singbox-small.service
 
@@ -10,7 +9,6 @@ Wants=singbox-big.service singbox-small.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/share/network-services/landscape/edge-netfilter.sh
-# Idempotent: a second start only re-inserts what is missing.
 ExecReload=/usr/share/network-services/landscape/edge-netfilter.sh
 
 [Install]

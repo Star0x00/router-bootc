@@ -1,6 +1,0 @@
-# Loopback SOCKS5 exits: sing-box = bulk, Throne = small. LAN clients keep
-# sing-box's socks-lan (10.10.10.1:2081; different address, no clash).
-node {
-    singbox: 'socks5://127.0.0.1:2080'
-    throne: 'socks5://127.0.0.1:2081'
-}

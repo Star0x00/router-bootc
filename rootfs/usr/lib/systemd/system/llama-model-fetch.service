@@ -1,8 +1,7 @@
 [Unit]
 Description=Download Hy-MT2 GGUF model for llama-server
-# The model comes from Hugging Face, so it needs both a working link and dae
-# (the transparent proxy) to reach it.
-After=network-online.target dae.service
+# The model comes from Hugging Face, so it needs a working link and the proxy.
+After=network-online.target landscape-webserver.service
 Wants=network-online.target
 
 [Service]

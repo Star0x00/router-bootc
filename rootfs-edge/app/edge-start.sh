@@ -1,14 +1,9 @@
 #!/bin/bash
-# Landscape flow edge: takes the traffic landscape redirects into this netns and
-# proxies it with the sing-box profile mounted at /etc/sing-box/config.json
-# (rendered by singbox-fetch@<profile>.service from a Sub-Store collection).
+# Landscape flow edge: proxy the traffic landscape redirects into this netns.
+# The mounted profile is a stock sing-box config; its inbounds are replaced with
+# a tproxy one (for landscape) and a SOCKS one (for the host).
 #
-# The mounted config is a stock host config with SOCKS inbounds; the inbounds are
-# replaced here because a flow edge needs to accept transparent connections, and
-# a published SOCKS port so the host can reuse the same node pool.
-#
-# Env:
-#   LAND_PROXY_SERVER_PORT  transparent port landscape steers to (default 12345)
+# LAND_PROXY_SERVER_PORT  transparent port landscape steers to (default 12345)
 set -euo pipefail
 
 port="${LAND_PROXY_SERVER_PORT:-12345}"
@@ -20,8 +15,7 @@ if [ ! -s "$source_config" ]; then
     exit 1
 fi
 
-# Same local-table setup as upstream's start.sh: the handler marks redirected
-# packets, the rule sends them to lo, and the transparent socket accepts them.
+# Local table for the marked packets, as in upstream's start.sh.
 ip rule add fwmark 0x1/0x1 lookup 100 2>/dev/null || true
 ip route add local default dev lo table 100 2>/dev/null || true
 ip -6 rule add fwmark 0x1 lookup 106 2>/dev/null || true
@@ -36,9 +30,7 @@ jq --argjson port "$port" '
     | if .experimental.cache_file then
         .experimental.cache_file.path = "/run/sing-box/cache.db"
       else . end
-    # The Clash API is also where the dashboard is served. The profile already
-    # has sing-box download it, so the only change is the listen address: eth0
-    # instead of loopback, so the quadlet can publish it.
+    # Listen on eth0 so the quadlet can publish the dashboard.
     | .experimental = (.experimental // {})
     | .experimental.clash_api = ((.experimental.clash_api // {})
         + {external_controller: "0.0.0.0:9090"})
@@ -46,8 +38,7 @@ jq --argjson port "$port" '
 
 sing-box check -c "$runtime_config"
 
-# Registers this netns with landscape over /ld_unix_link (/var/lib/landscape-router
-# /unix_link mounted by the quadlet). Must keep running.
+# Registers this netns with landscape; must keep running.
 /app/redirect_pkg_handler &
 
 exec sing-box run -c "$runtime_config"

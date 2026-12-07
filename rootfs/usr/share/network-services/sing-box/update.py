@@ -3,25 +3,18 @@
 # requires-python = ">=3.14"
 # dependencies = []
 # ///
-"""Build a sing-box config from a Sub-Store collection.
+"""Render a sing-box config from a Sub-Store collection.
 
-Restored from the NixOS setup (sing-box.nix + gen-singbox-base.mjs):
-
-    🚀 节点选择    selector  [🚀 Cloudflare, ♻️ 自动选择, <every node>]  default 🚀 Cloudflare
+    🚀 节点选择    selector  [🚀 Cloudflare, ♻️ 自动选择, <every node>]
     🚀 Cloudflare  urltest   all nodes, tested against cp.cloudflare.com
     ♻️ 自动选择    urltest   all nodes, tested against gstatic
     direct / block
 
-dae decides direct vs proxy; these groups only pick a node. The config is
-staged in a temp dir and validated with `sing-box check` before it replaces the
-live one, so a Sub-Store that is not up yet can never truncate a working config.
+These groups only pick a node; landscape decides direct vs proxy. The config is
+validated with `sing-box check` before it replaces the live one.
 
-    uv run --no-project update.py [--no-restart]
-    uv run --no-project update.py --profile big --out /var/lib/singbox/big/config.json
-
-Without --profile the `singbox` collection feeds /etc/sing-box/config.json (the
-host instance dae uses). With --profile <p> the `singbox_<p>` collection feeds
-the given path, which is what the flow containers mount.
+    update.py [--no-restart]
+    update.py --profile big --out /var/lib/singbox/big/config.json
 """
 
 import argparse
@@ -46,11 +39,10 @@ SING_BOX, SYSTEMCTL, GROUP = "/usr/bin/sing-box", "/usr/bin/systemctl", "sing-bo
 
 PROXY_TAG, CF_TAG, AUTO_TAG = "🚀 节点选择", "🚀 Cloudflare", "♻️ 自动选择"
 GROUP_TYPES = {"selector", "urltest", "direct", "block", "dns"}
-# Non-node lines some subscriptions carry ("剩余流量: ...", "套餐到期: ...").
+# Non-node lines some subscriptions carry ("剩余流量: ...").
 JUNK = ("剩余", "到期")
 
-# Region detection: a node whose name matches a keyword is renamed to
-# "<region><NN>" in subscription order. Unmatched nodes keep their name.
+# Rename "<region><NN>" in subscription order; unmatched nodes keep their name.
 REGIONS: tuple[tuple[str, str], ...] = (
     ("香港", r"香港|🇭🇰|(?<![A-Za-z])(?:HK|HKG|Hong\s*Kong)(?![A-Za-z])"),
     ("台湾", r"台湾|台灣|🇹🇼|(?<![A-Za-z])(?:TW|TWN|Taiwan)(?![A-Za-z])"),
@@ -145,14 +137,12 @@ def build_config(sub: dict[str, Any], template: dict[str, Any]) -> tuple[dict[st
     pinned = 0
     for node in found.values():
         tls = node.get("tls")
-        # Sub-Store passes mihomo's pin field through; sing-box rejects the whole
-        # config over it, and these nodes also set "insecure": true.
+        # sing-box rejects the whole config over mihomo's pin field.
         if isinstance(tls, dict) and tls.pop("certificate_sha256", None) is not None:
             pinned += 1
 
     rename_by_region(list(found.values()))
-    # Renaming can still collide (two unmatched nodes with the same name), so
-    # keep only the first of each.
+    # Renaming can collide; keep the first of each.
     nodes = {node["tag"]: node for node in found.values()}
     tags = list(nodes)
     outbounds = [
@@ -172,7 +162,7 @@ def build_config(sub: dict[str, Any], template: dict[str, Any]) -> tuple[dict[st
     config = json.loads(json.dumps(template))
     config.update(outbounds=outbounds, route={**template.get("route", {}), "final": PROXY_TAG})
 
-    # `sing-box check` does not catch dangling references, so do it here.
+    # `sing-box check` does not catch dangling references.
     refs = {tag for out in outbounds for tag in out.get("outbounds", [])}
     if missing := refs - {out["tag"] for out in outbounds}:
         msg = f"dangling outbound: {sorted(missing)[0]}"
@@ -256,8 +246,7 @@ def main() -> int:
         log.info("dropped tls.certificate_sha256 from %d nodes", pinned)
 
     if not args.no_restart:
-        # --no-block: as ExecStartPre sing-box is not running yet, and waiting
-        # for the restart job would deadlock.
+        # --no-block: as ExecStartPre, waiting for the restart would deadlock.
         _ = subprocess.run(  # noqa: S603
             [SYSTEMCTL, "--no-block", "try-restart", unit], check=False
         )

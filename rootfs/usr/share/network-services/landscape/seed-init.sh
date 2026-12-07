@@ -1,11 +1,6 @@
 #!/bin/bash
-# Drop the shipped first-boot config into Landscape's state directory so a fresh
-# box comes up with a LAN address and DHCP instead of no network at all.
-#
-# Runs as ExecStartPre of landscape-webserver. Landscape imports
-# landscape_init.toml only while landscape_init.lock does not exist, so both
-# files are left alone once the box has been set up (or someone dropped their
-# own config here).
+# First boot only: Landscape imports landscape_init.toml while no lock file
+# exists, so hand it a copy and leave an existing one alone.
 set -euo pipefail
 
 dir=/var/lib/landscape-router

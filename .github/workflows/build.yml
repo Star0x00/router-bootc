@@ -3,22 +3,19 @@ name: build
 on:
   push:
     branches: [main]
-    paths-ignore: ['archive/**', '**/*.md']
+    paths-ignore: ['**/*.md']
   pull_request:
   workflow_dispatch:
   schedule:
-    # Rebuild weekly against the latest base image to track fedora-bootc updates
+    # Weekly rebuild to pick up fedora-bootc updates
     - cron: '0 3 * * 1'
 
 env:
-  # OCI references must be lowercase and github.repository_owner keeps the
-  # owner's casing (Star0x00), so it cannot be interpolated here.
+  # lowercase: OCI refs, and the owner's casing (Star0x00) is not lowercase.
   IMAGE: ghcr.io/star0x00/router-bootc
-  # Standalone DeepSeek Harness image, built from Containerfile.dsh and pulled
-  # at boot by the dsh-web quadlet.
+  # dsh image, pulled at boot by the dsh-web quadlet.
   IMAGE_DSH: ghcr.io/star0x00/dsh
-  # Landscape flow-edge proxy image, built from Containerfile.edge and pulled by
-  # the singbox-big/small quadlets.
+  # flow-edge image, pulled by the singbox-big/small quadlets.
   IMAGE_EDGE: ghcr.io/star0x00/landscape-edge
 
 concurrency:
@@ -40,8 +37,7 @@ jobs:
           podman --version
           echo "IMAGE=$IMAGE INSTALLER_IMAGE=$INSTALLER_IMAGE"
 
-      # `just` is in noble universe and carries the whole build command line, so
-      # the workflow only decides when/where to run it and where to push.
+      # The justfile carries the build command line; this only runs and pushes.
       - name: Install just
         run: sudo apt-get update && sudo apt-get install -y just && just --version
 
@@ -86,10 +82,7 @@ jobs:
       - name: Install just
         run: sudo apt-get update && sudo apt-get install -y just && just --version
 
-      # The quadlet pins the minor tag (ghcr.io/star0x00/dsh:0.2.1) so that a new
-      # RC does not require editing the image reference in rootfs/. The version
-      # itself is declared once, in Containerfile.dsh, and read back from the
-      # justfile so the push step cannot drift from the built tags.
+      # The quadlet pins the minor tag; the version comes from Containerfile.dsh.
       - name: Resolve version and tags
         id: ver
         run: |
@@ -146,8 +139,7 @@ jobs:
       - name: Build image
         run: just edge latest "sha-${GITHUB_SHA::12}"
 
-      # Nothing here can attach eBPF without a kernel and NET_ADMIN, so this only
-      # proves the pieces the entrypoint depends on made it into the image.
+      # No kernel or NET_ADMIN here, so only check the pieces the entrypoint needs.
       - name: Smoke test image
         run: |
           podman run --rm --entrypoint sh "$IMAGE_EDGE:latest" -c '

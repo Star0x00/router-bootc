@@ -3,23 +3,17 @@ Description=Pull the landscape flow-edge image (once, for both flow containers)
 Documentation=https://landscape.whileaway.dev/
 Wants=network-online.target
 After=network-online.target
-# A registry that is briefly unreachable must not turn into a restart storm.
 StartLimitIntervalSec=600
 StartLimitBurst=10
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-# The only thing that talks to the registry. The singbox-big/small quadlets run
-# with Pull=never and are deliberately NOT ordered after this unit, so a slow
-# pull can never hold up a container start.
+# The only unit that talks to the registry; the quadlets run with Pull=never.
 Environment=IMAGE=ghcr.io/star0x00/landscape-edge:latest
 ExecStart=/usr/bin/podman pull --quiet $IMAGE
-# A registry that stops answering would otherwise leave the unit "activating"
-# forever, and any start ordered after it waiting with it.
 TimeoutStartSec=180
-# --no-block: a blocking restart would wait for units that are ordered after
-# this one. Restarting this unit is the "re-pull and pick it up" button.
+# Restarting this unit is the "re-pull and pick it up" button.
 ExecStartPost=/usr/bin/systemctl --no-block restart singbox-big.service singbox-small.service
 Restart=on-failure
 RestartSec=30

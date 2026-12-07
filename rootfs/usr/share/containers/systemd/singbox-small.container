@@ -5,16 +5,13 @@ Wants=singbox-fetch@small.service landscape-webserver.service
 After=singbox-fetch@small.service landscape-webserver.service podman-network.service
 
 [Container]
-# landscape-edge-pull.service owns the registry side, so this container never
-# touches ghcr itself. Start that unit first if the image is missing.
+# landscape-edge-pull.service owns the registry side.
 Pull=never
 Image=ghcr.io/star0x00/landscape-edge:latest
 ContainerName=singbox-small
 Volume=/var/lib/singbox/small/config.json:/etc/sing-box/config.json:ro,Z
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
-# 2081 on the gateway is what dae's proxy_small dials today (Throne's loopback
-# inbound stays where it is; different address, so they coexist).
-# Clash API / web UI, loopback only; Caddy puts it behind https.
+# Clash API on loopback (Caddy terminates TLS); SOCKS on the podman gateway.
 PublishPort=127.0.0.1:9092:9090
 PublishPort=10.88.0.1:2081:2080
 AddCapability=NET_ADMIN
@@ -29,5 +26,4 @@ Network=podman
 Restart=always
 
 [Install]
-# Auto-start at boot, same as the big profile.
 WantedBy=multi-user.target

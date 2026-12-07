@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
 """Drop stale entries from landscape's LAN route cache.
 
-The cache key is only (source address, destination address) and it is consulted
-before the flow verdict, so one entry pins a destination to a target until it is
-evicted. Entries whose target interface no longer exists (a container was
-recreated, or the flow briefly had no target at all) are kept forever and every
-packet to that destination keeps getting dropped, which looks like a random
-outage from the client side.
-
-Run from a timer; deleting a cache entry only costs one re-lookup.
+The cache is keyed by (source, destination) and read before the flow verdict, so
+an entry pointing at an interface that no longer exists keeps dropping traffic to
+that destination. Deleting one only costs a re-lookup.
 """
 
 import os

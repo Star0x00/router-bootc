@@ -1,8 +1,6 @@
 #!/usr/bin/bash
-# Throne keeps the mixed inbound address/port in throne.db, not in a config
-# file; its default is 127.0.0.1:2080, which sing-box uses. Pin it to
-# 127.0.0.1:2081, the port dae's proxy_small group dials. Idempotent; takes
-# effect the next time a profile connects.
+# Pin Throne's mixed inbound to 127.0.0.1:2081 (2080 belongs to sing-box).
+# Idempotent; takes effect the next time a profile connects.
 set -u
 key=/var/lib/throne/config/api.key
 thronectl=/usr/bin/thronectl

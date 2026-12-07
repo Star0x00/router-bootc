@@ -2,24 +2,16 @@
 Description=sing-box flow edge (big profile)
 Documentation=https://landscape.whileaway.dev/
 Wants=singbox-fetch@big.service landscape-webserver.service
-# The redirect handler registers this netns over landscape's unix socket, which
-# only exists once landscape runs; the config comes from the fetch unit.
 After=singbox-fetch@big.service landscape-webserver.service podman-network.service
 
 [Container]
-# landscape-edge-pull.service owns the registry side, so this container never
-# touches ghcr itself. Start that unit first if the image is missing.
+# landscape-edge-pull.service owns the registry side.
 Pull=never
 Image=ghcr.io/star0x00/landscape-edge:latest
 ContainerName=singbox-big
-# The profile rendered by singbox-fetch@big.service, mounted where the entrypoint
-# expects a stock sing-box config (it swaps the inbounds for tproxy).
 Volume=/var/lib/singbox/big/config.json:/etc/sing-box/config.json:ro,Z
-# landscape's netns registration socket.
 Volume=/var/lib/landscape-router/unix_link:/ld_unix_link:ro
-# Published on the podman gateway only, so the host can use this pipe without
-# putting a proxy on the LAN. 2080 is what dae's proxy_big dials.
-# Clash API / web UI, loopback only; Caddy puts it behind https.
+# Clash API on loopback (Caddy terminates TLS); SOCKS on the podman gateway.
 PublishPort=127.0.0.1:9091:9090
 PublishPort=10.88.0.1:2080:2080
 AddCapability=NET_ADMIN
@@ -34,6 +26,4 @@ Network=podman
 Restart=always
 
 [Install]
-# Auto-start at boot. Quadlet turns this into an enablement symlink, which is
-# what "generated" in `systemctl is-enabled` means.
 WantedBy=multi-user.target
