@@ -1,6 +1,8 @@
-# Loopback SOCKS5 exits: sing-box = bulk, Throne = small. LAN clients keep
-# sing-box's socks-lan (10.10.10.1:2081; different address, no clash).
+# Loopback SOCKS5 exits, both served by mihomo (one process, two listeners).
+# big = the bulk pipe (registries, releases, package mirrors, video), small =
+# everything else that needs a proxy. The node pools behind each port live in
+# mihomo (usr/share/network-services/mihomo/config.yaml).
 node {
-    singbox: 'socks5://127.0.0.1:2080'
-    throne: 'socks5://127.0.0.1:2081'
+    big: 'socks5://127.0.0.1:2080'
+    small: 'socks5://127.0.0.1:2081'
 }

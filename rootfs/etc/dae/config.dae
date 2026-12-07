@@ -2,7 +2,7 @@
 #
 # Topics are split under config.d/; the numeric prefix sets load order:
 #   10-global.dae       global / interfaces / health check
-#   20-node.dae         the two outbounds (sing-box :2080, Throne :2081)
+#   20-node.dae         the two outbounds (mihomo :2080 big, :2081 small)
 #   30-dns.dae          DNS upstreams and routing
 #   40-group.dae        node groups (proxy_big vs proxy_small)
 #   50-routing.dae      routing rules (direct vs bulk vs small)
@@ -10,9 +10,9 @@
 # dae requires included files to live below the entry file's directory,
 # hence the relative path. Runtime entry point is /etc/dae/config.dae.
 #
-# Node pools, latency tests and failover live in the exits themselves: sing-box
-# owns its own (base.json + update.py), Throne its profiles and groups. dae only
-# decides direct vs proxy_big (sing-box) vs proxy_small (Throne).
+# Node pools, health checks and subscription refresh live in the exit: mihomo
+# owns both pipes (usr/share/network-services/mihomo/config.yaml). dae only
+# decides direct vs proxy_big vs proxy_small.
 
 include {
     config.d/*.dae

@@ -1,0 +1,108 @@
+# mihomo: the node pools behind dae's two exits.
+#
+# dae dials 127.0.0.1:2080 (proxy_big: bulk downloads and streaming) and
+# 127.0.0.1:2081 (proxy_small: everything else). Each listener is pinned to one
+# proxy group with `proxy:`, so nothing here decides *which* traffic uses a
+# pipe: dae's rules do that, and these groups only decide which node inside the
+# pipe to use.
+#
+# Node lists come from Sub-Store collections and are refreshed in place by the
+# proxy providers. A refresh never restarts the process, so live connections
+# survive it (unlike the old subscription script, which reloaded every 24h).
+#
+# This file holds the Sub-Store backend path (same token as the quadlet's
+# SUB_STORE_FRONTEND_BACKEND_PATH), not a secret in its own right.
+
+log-level: warning
+ipv6: true
+
+# Router: no per-connection process lookup, the eBPF layer already did that.
+find-process-mode: off
+
+# The dashboard is optional: if the download fails mihomo keeps running.
+external-controller: 127.0.0.1:9090
+external-ui: ui
+external-ui-name: xd
+external-ui-url: https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip
+
+# Remember the node picked in the dashboard across restarts.
+profile:
+  store-selected: true
+
+dns:
+  enable: true
+  listen: 127.0.0.1:1053
+  ipv6: false
+  enhanced-mode: redir-host
+  # dae hands over the hostname (dial_mode: domain+), so this resolver is what
+  # turns it into an address for outbound connections. Loopback only: LAN DNS
+  # is dnsmasq's job (local-dns.service), and dae's own resolution never comes
+  # through here.
+  nameserver:
+    - https://223.5.5.5/dns-query
+    - https://1.1.1.1/dns-query
+  proxy-server-nameserver:
+    - https://223.5.5.5/dns-query
+
+proxy-providers:
+  # Big pipe: bulk payloads (registries, releases, package mirrors, video).
+  big:
+    type: http
+    url: http://127.0.0.1:3001/qwerhyy123/download/collection/singbox_big?target=mihomo
+    path: /var/lib/mihomo/providers/big.yaml
+    interval: 3600
+    # Subscriptions carry announcement lines as fake nodes ("官网 ...", "余额
+    # ..."); excluding them keeps the latency pool and the dashboard clean.
+    exclude-filter: "官网|余额|状态|套餐|到期|剩余"
+    health-check:
+      enable: true
+      url: https://cp.cloudflare.com/generate_204
+      interval: 300
+      lazy: false
+  # Small pipe: everything else that needs a proxy.
+  small:
+    type: http
+    url: http://127.0.0.1:3001/qwerhyy123/download/collection/singbox_small?target=mihomo
+    path: /var/lib/mihomo/providers/small.yaml
+    interval: 3600
+    exclude-filter: "官网|余额|状态|套餐|到期|剩余"
+    health-check:
+      enable: true
+      url: https://www.gstatic.com/generate_204
+      interval: 300
+      lazy: false
+
+# `select`, not `url-test`: the node that is used is the one picked in the
+# dashboard, and it stays that one (profile.store-selected above keeps the choice
+# across restarts and provider refreshes). Nothing fails over on its own, so a
+# dead node keeps being tried until it is changed — that is the point. Latencies
+# still come from the provider health-checks, so the dashboard shows what is
+# alive before you pick.
+proxy-groups:
+  - name: BIG
+    type: select
+    use: [big]
+  - name: SMALL
+    type: select
+    use: [small]
+
+listeners:
+  # Ports are duplicated in dae's node block (etc/dae/config.d/20-node.dae);
+  # change both sides together.
+  - name: big-in
+    type: socks
+    listen: 127.0.0.1
+    port: 2080
+    proxy: BIG
+  - name: small-in
+    type: socks
+    listen: 127.0.0.1
+    port: 2081
+    proxy: SMALL
+
+# Not used while every listener pins a group: `proxy:` on a listener bypasses
+# rule matching entirely, and the routing decision (which pipe, and direct vs
+# proxy) is dae's. Keep one catch-all anyway, so a listener that ever loses its
+# `proxy:` line falls back to the small pipe instead of going out direct.
+rules:
+  - MATCH,SMALL

@@ -2,8 +2,7 @@ routing {
     # ── 1. Local + infrastructure: direct (loop avoidance) ──
     dip(224.0.0.0/3, 'ff00::/8') -> direct
     dip(geoip:private) -> direct
-    pname(sing-box) -> must_direct
-    pname(Throne, ThroneCore) -> must_direct
+    pname(mihomo) -> must_direct
     pname(aardvark-dns) -> must_direct
     pname(systemd-networkd, NetworkManager) -> must_direct
     pname(conmon, netavark) -> must_direct

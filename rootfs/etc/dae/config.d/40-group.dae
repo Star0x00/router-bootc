@@ -1,12 +1,12 @@
 # One group per exit; 50-routing picks the pipe per rule. fixed(0) pins the
-# group's only node, whose pool is managed by sing-box / Throne themselves.
+# group's only node, whose pool is managed by mihomo itself.
 group {
     proxy_big {
-        filter: name(singbox)
+        filter: name(big)
         policy: fixed(0)
     }
     proxy_small {
-        filter: name(throne)
+        filter: name(small)
         policy: fixed(0)
     }
 }

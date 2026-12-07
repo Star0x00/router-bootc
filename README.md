@@ -11,7 +11,7 @@ This repository has a container that can become my homelab server in charge of n
 | LAN        | `enp0s20f0u1` (USB RTL8153), `10.10.10.1/24`                 |
 | Root SSH   | see rootfs/etc/ssh/authorized_keys/root(./rootfs/etc/ssh/authorized_keys/root) |
 | Base image | `quay.io/fedora/fedora-bootc:44`                             |
-| Service    | `sub-store` `singbox` `throne` `dae` `caddy` `dsh`          |
+| Service    | `sub-store` `mihomo` `dae` `caddy` `dsh`                 |
 | LAN names  | `*.router.lan` → `10.10.10.1` (dnsmasq)                    |
 
 ## Layout
@@ -59,20 +59,17 @@ This repository has a container that can become my homelab server in charge of n
 │       │   │   │   └── 10-wan.network                      # WAN DHCP client
 │       │   │   └── system                                  # systemd service units
 │       │   │       ├── dae.service.d
-│       │   │       │   └── 10-sing-box-and-assets.conf     # start after sing-box, seed assets
+│       │   │       │   └── 10-mihomo-and-assets.conf       # start after mihomo, seed assets
 │       │   │       ├── nftables.service.d
 │       │   │       │   └── 10-use-local-rules.conf         # load the rules shipped in the image
 │       │   │       ├── sshd.service.d
 │       │   │       │   └── 10-wait-lan-device.conf         # wait for the LAN NIC before binding
 │       │   │       ├── llama-model-fetch.service           # pull Hy-MT2 GGUF
 │       │   │       ├── local-dns.service                   # LAN DNS: 10.10.10.1:53 + router.lan
-│       │   │       ├── sing-box.service                    # sing-box service
-│       │   │       ├── throne.service.d
-│       │   │       │   └── 10-inbound.conf                 # pin Throne inbound to :2081
-│       │   │       └── throne-web.service.d
-│       │   │           └── 10-router.conf                  # allow the Caddy vhost Host header
+│       │   │       └── mihomo.service.d
+│       │   │           └── 10-router.conf                  # unprivileged user, state in /var, config from /usr
 │       │   ├── sysusers.d                                  # create user
-│       │   │   └── sing-box.conf                           # sing-box user and group
+│       │   │   └── mihomo.conf                             # mihomo user and group
 │       │   ├── tmpfiles.d                                  # systemd-tmpfiles
 │       │   │   └── 10-persistent-state-dirs.conf           # create /var state dirs
 │       │   └── udev                                        # device
@@ -93,13 +90,10 @@ This repository has a container that can become my homelab server in charge of n
 │               │   └── router-lan.conf                     # LAN DNS on 10.10.10.1:53, router.lan zone
 │               ├── llama
 │               │   └── fetch-model.sh                      # download models
+│               ├── mihomo
+│               │   └── config.yaml                         # two providers, two SOCKS5 listeners
 │               ├── nftables
 │               │   └── nftables.conf                       # nftables rules
-│               ├── sing-box
-│               │   ├── base.json                           # sing-box config template
-│               │   └── update.py                           # node update script
-│               └── throne
-│                   └── set-inbound.sh                      # pin Throne's mixed inbound
 ```
 
 ## Service
@@ -108,42 +102,49 @@ This repository has a container that can become my homelab server in charge of n
 | ------------ | ------------------------------------------- |
 | caddy        | `https://*.router.lan` (80/443)             |
 | sub-store    | `https://sub.router.lan/`                   |
-| throne       | `https://throne.router.lan/` (web UI)       |
+| mihomo       | `https://mihomo.router.lan/` (dashboard)    |
 | llama-server | `https://llm.router.lan`                    |
 | dsh          | `https://dsh.router.lan`                    |
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
 
-`dae` and `sing-box` are installed but **not** enabled: start them together with
-`systemctl start dae` (dae pulls sing-box and Throne in). LAN devices are no longer
-proxied; they only keep using the router as gateway and DNS server.
+`dae` and `mihomo` are installed but **not** enabled: start them together with
+`systemctl start dae` (dae pulls mihomo in). LAN devices stay on the fast path
+for Chinese traffic and take the proxy for everything else, using the router as
+gateway and DNS server.
 
-dae has two exits. `proxy_big` is sing-box (`127.0.0.1:2080`) for bulk downloads
-and streaming; `proxy_small` is Throne (`127.0.0.1:2081`) for everything else
-that needs a proxy. The split is by download/CDN host, not by site: web frontends
+dae has two exits. `proxy_big` is mihomo's `:2080` listener for bulk downloads
+and streaming; `proxy_small` is its `:2081` listener for everything else that
+needs a proxy. The split is by download/CDN host, not by site: web frontends
 (`github.com`, `hub.docker.com`, `pypi.org`, `quay.io`, `huggingface.co`, ...)
-stay on the small pipe. The host list lives in `config.d/50-routing.dae`.
+stay on the small pipe. The host list lives in `config.d/50-routing.dae`; dae
+only decides which of the two ports to dial.
 
-`throne` (formerly Nekoray) is installed from the upstream signed RPM repo at
-`/opt/Throne` with `thronectl` and the packaged `throne.service`, but **not**
-enabled. Its data lives in `/var/lib/throne`. Throne keeps the mixed inbound
-address/port in `throne.db`, not in a config file (no ExecStart flag sets it), so
-`throne.service.d/10-inbound.conf` adds an `ExecStartPost=` that pins it to
-`127.0.0.1:2081` once the API is READY; Throne's default 2080 is sing-box's. The
-inbound only listens while a profile is connected. sing-box's `socks-lan` keeps
-`10.10.10.1:2081`; a different bind address, so they coexist.
+`mihomo` (Clash.Meta) comes from the upstream RPM release asset (the package has
+no repository, so the version is pinned in the Containerfile). That RPM ships its
+own unit that runs it as root out of `/etc/mihomo`, with the capabilities a TUN
+setup wants; `mihomo.service.d/10-router.conf` overrides that to an unprivileged
+user, state in `/var/lib/mihomo`, config from `/usr/share/network-services/mihomo/`,
+and no ambient capabilities.
 
-The package ships `throne.service` (headless, data in `/var/lib/throne`) and
-`throne-web.service` (`thronectl web` on `127.0.0.1:9096`), both left disabled.
-Start them explicitly; the profile reconnects on start:
+It owns both node pools in one process. Its config
+declares a proxy provider per pipe — the Sub-Store collections `singbox_big`
+and `singbox_small`, fetched as `?target=mihomo` — and one SOCKS5 listener per
+pipe with `proxy:` pinned to that pipe's group, so no rule matching happens in
+mihomo at all. Providers refresh in place every hour: nodes are added or removed
+without restarting the process, so open connections survive a subscription
+change. Each listener is loopback-only (`127.0.0.1:2080`, `127.0.0.1:2081`),
+which is also why the ports must be changed in two places at once
+(`20-node.dae` and `mihomo/config.yaml`).
 
-```sh
-systemctl start throne throne-web
-journalctl -u throne-web | grep 'web UI password'   # printed once at first start
-```
+Mihomo's own outbound connections must never be captured by dae again; that is
+what `pname(mihomo) -> must_direct` in `50-routing.dae` is for. Drop it and the
+router loops until mihomo times out.
 
-Caddy exposes the web UI at `https://throne.router.lan/`;
-`throne-web.service.d/10-router.conf` allows that Host name (the gateway rejects
-unknown hosts on loopback).
+The dashboard (metacubexd, downloaded on first start) is at
+`https://mihomo.router.lan/`; it shows per-node latency and lets you pin a node
+instead of the automatic choice (kept across restarts through
+`profile.store-selected`). Its API has no authentication of its own, so the
+Caddy vhost is the only way in — never expose 9090 on the LAN side directly.
 
 TLS uses Caddy's internal CA (`local_certs`): `.lan` is not a public suffix, so
 no public CA can issue for it. Clients must trust the root certificate once:

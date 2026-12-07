@@ -1,7 +1,7 @@
 # fedora-bootc-router
 #
 # Scope so far: installable, bootable, DHCP, SSH, forwarding,
-# plus dae (eBPF transparent proxy) with sing-box as its SOCKS5 outbound,
+# plus dae (eBPF transparent proxy) with mihomo as its SOCKS5 outbound pool,
 # Sub-Store (quadlet container) and the LAN DHCP server (systemd-networkd).
 # Forgejo (quadlet container). Remaining containers come later.
 #
@@ -17,7 +17,6 @@ RUN dnf -y install --setopt=install_weak_deps=False \
         tar rsync vim-enhanced less \
         podman glibc-langpack-en sudo \
         dnsmasq \
-        uv \
     && dnf clean all \
     && rm -rf /var/cache/dnf /var/cache/libdnf5
 
@@ -29,31 +28,27 @@ RUN curl -fsSL -o /etc/yum.repos.d/daeuniverse.repo https://daeuniverse.pages.de
     && dnf clean all \
     && rm -rf /var/cache/dnf /var/cache/libdnf5
 
-# ── sing-box: SOCKS5 outbound for dae ──
-# Not packaged in Fedora, so take the upstream static binary. sing-box owns the
-# node pool / urltest / failover; dae only decides direct vs proxy.
-ARG SINGBOX_VERSION=1.14.4
+# ── mihomo: the node pools behind dae's two exits ──
+# Not packaged in Fedora, but upstream builds an RPM per release and ships it as
+# a release asset, so take that instead of unpacking a tarball into /usr: the
+# binary, the packaged unit and the license then belong to rpm. The package has
+# no repository, so the version is pinned here. amd64 uses the GOAMD64=v1 build
+# (the one that also runs on older router CPUs; the release does not ship a
+# separate "compatible" RPM); arm64 has no v1 variant.
+# The RPM is unsigned: local package checks are off for this install only.
+ARG MIHOMO_VERSION=1.19.34
 RUN set -eux; \
     case "$(uname -m)" in \
-        x86_64) arch=amd64 ;; \
-        aarch64) arch=arm64 ;; \
+        x86_64) arch=amd64; variant=-v1 ;; \
+        aarch64) arch=arm64; variant= ;; \
         *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;; \
     esac; \
-    name="sing-box-${SINGBOX_VERSION}-linux-${arch}"; \
-    curl -fsSL -o /tmp/sing-box.tar.gz \
-        "https://github.com/SagerNet/sing-box/releases/download/v${SINGBOX_VERSION}/${name}.tar.gz"; \
-    tar -xzf /tmp/sing-box.tar.gz -C /tmp; \
-    install -m 0755 "/tmp/${name}/sing-box" /usr/bin/sing-box; \
-    rm -rf /tmp/sing-box.tar.gz "/tmp/${name}"; \
-    /usr/bin/sing-box version
-
-RUN curl -fsSL -o /etc/yum.repos.d/throne.repo https://throneproj.github.io/Throne/rpm/throne.repo \
-    && dnf -y install --setopt=install_weak_deps=False throne \
+    rpm="mihomo-linux-${arch}${variant}-v${MIHOMO_VERSION}.rpm"; \
+    dnf -y install --setopt=install_weak_deps=False --setopt=localpkg_gpgcheck=0 \
+        "https://github.com/MetaCubeX/mihomo/releases/download/v${MIHOMO_VERSION}/${rpm}" \
     && dnf clean all \
-    && rm -rf /var/cache/dnf /var/cache/libdnf5 \
-    && test -x /opt/Throne/Throne \
-    && test -x /opt/Throne/ThroneCore \
-    && command -v thronectl
+    && rm -rf /var/cache/dnf /var/cache/libdnf5; \
+    /usr/bin/mihomo -v
 
 # ── static config ──
 COPY rootfs/ /
