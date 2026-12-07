@@ -915,39 +915,6 @@ key = "GOOGLE"
 inverse = false
 
 [[dst_ip_mark]]
-id = "d010ca5a-a859-4852-a23a-bb587b10ac2d"
-name = "github-download"
-index = 2
-enable = true
-remark = "release/raw/objects downloads -> big"
-flow_id = 0
-override_dns = false
-update_at = 1796653485777.0
-
-[dst_ip_mark.mark]
-allow_reuse_port = false
-flow_id = 1
-
-[dst_ip_mark.mark.action]
-t = "redirect"
-
-[[dst_ip_mark.source]]
-t = "geo_key"
-name = "v2ray"
-key = "GITHUB"
-inverse = false
-
-[[dst_ip_mark.source]]
-t = "config"
-ip = "185.199.108.0"
-prefix = 22
-
-[[dst_ip_mark.source]]
-t = "config"
-ip = "20.6.7.16"
-prefix = 32
-
-[[dst_ip_mark]]
 id = "cfe5e769-ba9c-4ef6-b84a-696ecda37be2"
 name = "github-web"
 index = 3
@@ -978,6 +945,45 @@ prefix = 22
 t = "config"
 ip = "143.55.64.0"
 prefix = 20
+
+[[dst_ip_mark]]
+id = "7709db5a-2808-46c7-b1ef-62489f818877"
+name = "big-cdn"
+index = 2
+enable = true
+remark = "download/package CDNs -> big"
+flow_id = 0
+override_dns = false
+update_at = 1796654092751.0
+
+[dst_ip_mark.mark]
+allow_reuse_port = false
+flow_id = 1
+
+[dst_ip_mark.mark.action]
+t = "redirect"
+
+[[dst_ip_mark.source]]
+t = "geo_key"
+name = "v2ray"
+key = "FASTLY"
+inverse = false
+
+[[dst_ip_mark.source]]
+t = "geo_key"
+name = "v2ray"
+key = "CLOUDFRONT"
+inverse = false
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "185.199.108.0"
+prefix = 22
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "20.6.7.16"
+prefix = 32
 
 [[dhcpv4_services]]
 iface_name = "enp0s20f0u1"

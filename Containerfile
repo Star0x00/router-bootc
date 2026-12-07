@@ -12,7 +12,7 @@ FROM quay.io/fedora/fedora-bootc:44
 RUN dnf -y install --setopt=install_weak_deps=False \
         nftables \
         openssh-server \
-        jq curl wget iproute iputils tcpdump bind-utils \
+        jq curl wget iproute iputils tcpdump bind-utils bpftool \
         tar rsync vim-enhanced less \
         podman glibc-langpack-en sudo \
         podman-docker \
@@ -113,6 +113,7 @@ RUN systemctl mask \
         nftables.service \
         landscape-webserver.service \
         landscape-edge-netfilter.service \
+        landscape-cache-guard.timer \
         singbox-fetch@big.service \
         singbox-fetch@small.service \
         podman-network.service \

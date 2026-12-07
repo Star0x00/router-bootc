@@ -1,0 +1,12 @@
+[Unit]
+Description=Periodically drop stale entries from landscape's LAN route cache
+
+[Timer]
+# The cache pins a destination to a target interface; when a container is
+# recreated the old ifindex is gone and the entry turns into a silent drop.
+OnBootSec=3min
+OnUnitActiveSec=5min
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

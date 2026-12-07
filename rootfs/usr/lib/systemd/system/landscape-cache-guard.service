@@ -1,0 +1,8 @@
+[Unit]
+Description=Drop stale entries from landscape's LAN route cache
+Documentation=https://landscape.whileaway.dev/
+After=landscape-webserver.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/share/network-services/landscape/cache-guard.py
