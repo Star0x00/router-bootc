@@ -954,7 +954,7 @@ enable = true
 remark = "download/package CDNs -> big"
 flow_id = 0
 override_dns = false
-update_at = 1796654092751.0
+update_at = 1796654366538.0
 
 [dst_ip_mark.mark]
 allow_reuse_port = false
@@ -982,8 +982,65 @@ prefix = 22
 
 [[dst_ip_mark.source]]
 t = "config"
-ip = "20.6.7.16"
-prefix = 32
+ip = "57.155.223.0"
+prefix = 24
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "91.189.88.0"
+prefix = 21
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "185.125.189.0"
+prefix = 24
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "185.125.190.0"
+prefix = 24
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "38.145.32.0"
+prefix = 24
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "152.2.23.0"
+prefix = 24
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "150.171.64.0"
+prefix = 20
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "18.155.68.0"
+prefix = 24
+
+[[dst_ip_mark]]
+id = "0fa0ed66-356c-4862-88cb-e1cbf7f718cb"
+name = "default-small"
+index = 200
+enable = true
+remark = "no IP rule and no DNS mark -> small; DNS rule 99 still wins for resolved traffic"
+flow_id = 0
+override_dns = false
+update_at = 1796654366563.0
+
+[dst_ip_mark.mark]
+allow_reuse_port = false
+flow_id = 2
+
+[dst_ip_mark.mark.action]
+t = "redirect"
+
+[[dst_ip_mark.source]]
+t = "config"
+ip = "0.0.0.0"
+prefix = 0
 
 [[dhcpv4_services]]
 iface_name = "enp0s20f0u1"
