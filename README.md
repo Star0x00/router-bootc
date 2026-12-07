@@ -102,7 +102,7 @@ This repository has a container that can become my homelab server in charge of n
 | ------------ | ------------------------------------------- |
 | caddy        | `https://*.router.lan` (80/443)             |
 | sub-store    | `https://sub.router.lan/`                   |
-| mihomo       | `https://mihomo.router.lan/` (dashboard)    |
+| mihomo       | `https://mihomo.router.lan/` (Yacd panel)   |
 | llama-server | `https://llm.router.lan`                    |
 | dsh          | `https://dsh.router.lan`                    |
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
@@ -140,11 +140,14 @@ Mihomo's own outbound connections must never be captured by dae again; that is
 what `pname(mihomo) -> must_direct` in `50-routing.dae` is for. Drop it and the
 router loops until mihomo times out.
 
-The dashboard (metacubexd, downloaded on first start) is at
-`https://mihomo.router.lan/`; it shows per-node latency and lets you pin a node
-instead of the automatic choice (kept across restarts through
-`profile.store-selected`). Its API has no authentication of its own, so the
-Caddy vhost is the only way in — never expose 9090 on the LAN side directly.
+The dashboard is Yacd-meta, baked into the image from a pinned gh-pages commit
+and served by mihomo at `/ui/`; the vhost redirects `/` there, so the panel is
+`https://mihomo.router.lan/`. It shows per-node latency and is where a node is
+picked (the choice survives restarts and provider refreshes through
+`profile.store-selected`). mihomo only serves a UI from outside its work
+directory when the path is in `SAFE_PATHS`, which the unit drop-in sets — drop
+that line and mihomo exits at startup. The API has no authentication of its own,
+so the Caddy vhost is the only way in; never expose 9090 on the LAN side.
 
 TLS uses Caddy's internal CA (`local_certs`): `.lan` is not a public suffix, so
 no public CA can issue for it. Clients must trust the root certificate once:

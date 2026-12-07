@@ -13,7 +13,7 @@ RUN dnf -y install --setopt=install_weak_deps=False \
         systemd-networkd \
         nftables \
         openssh-server \
-        jq curl wget iproute iputils tcpdump bind-utils \
+        jq curl wget unzip iproute iputils tcpdump bind-utils \
         tar rsync vim-enhanced less \
         podman glibc-langpack-en sudo \
         dnsmasq \
@@ -49,6 +49,22 @@ RUN set -eux; \
     && dnf clean all \
     && rm -rf /var/cache/dnf /var/cache/libdnf5; \
     /usr/bin/mihomo -v
+
+# ── Yacd dashboard, served by mihomo's clash API at /ui/ ──
+# Pinned to a gh-pages commit, not the branch: the image must not change because
+# someone pushed to the dashboard repo. mihomo refuses to serve a UI from outside
+# its work directory unless the path is listed in SAFE_PATHS (fatal at startup),
+# which is why the unit drop-in sets it.
+ARG YACD_COMMIT=2d67ebfab3a8cd6cda6bd938366565d457f34768
+RUN set -eux; \
+    curl -fsSL --retry 5 --retry-all-errors --connect-timeout 20 \
+        --speed-limit 10000 --speed-time 60 -o /tmp/yacd.zip \
+        "https://github.com/MetaCubeX/Yacd-meta/archive/${YACD_COMMIT}.zip"; \
+    mkdir -p /usr/share/mihomo/ui; \
+    unzip -q /tmp/yacd.zip -d /tmp/yacd; \
+    cp -a /tmp/yacd/*/. /usr/share/mihomo/ui/; \
+    rm -rf /tmp/yacd.zip /tmp/yacd; \
+    test -f /usr/share/mihomo/ui/index.html
 
 # ── static config ──
 COPY rootfs/ /

@@ -28,10 +28,12 @@ dsh.router.lan {
 	reverse_proxy 127.0.0.1:8090
 }
 
-# mihomo clash API + metacubexd UI (127.0.0.1:9090, UI under /ui/). The API
-# has no authentication of its own, so it is only reachable through this vhost
-# on 443 — keep it off any WAN-facing rule.
+# mihomo clash API + Yacd dashboard (127.0.0.1:9090, UI under /ui/; the API root
+# is JSON, so send browsers to the dashboard). The API has no authentication of
+# its own, so it is only reachable through this vhost on 443 — keep it off any
+# WAN-facing rule.
 mihomo.router.lan {
+	redir / /ui/ 302
 	reverse_proxy 127.0.0.1:9090
 }
 

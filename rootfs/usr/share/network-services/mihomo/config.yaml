@@ -19,11 +19,11 @@ ipv6: true
 # Router: no per-connection process lookup, the eBPF layer already did that.
 find-process-mode: off
 
-# The dashboard is optional: if the download fails mihomo keeps running.
+# Yacd-meta from the image (Containerfile), served at /ui/. It lives outside the
+# work directory, which mihomo only allows when the path is in SAFE_PATHS — the
+# unit drop-in sets that; without it mihomo refuses to start.
 external-controller: 127.0.0.1:9090
-external-ui: ui
-external-ui-name: xd
-external-ui-url: https://github.com/MetaCubeX/metacubexd/archive/refs/heads/gh-pages.zip
+external-ui: /usr/share/mihomo/ui
 
 # Remember the node picked in the dashboard across restarts.
 profile:
