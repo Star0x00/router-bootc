@@ -125,14 +125,16 @@ RUN systemctl mask \
 # systemd-resolved is masked, so /etc/resolv.conf must be a real file: the base
 # image ships it as a symlink to /run/systemd/resolve/stub-resolv.conf, which is
 # only created by resolved at runtime (a dangling symlink means no resolver).
-# The host itself uses public resolvers: router.lan names are answered by
-# Landscape for LAN clients, not here, so a dead Landscape cannot take the
-# router's own updates down with it.
+# The host resolves through Landscape itself, so its own traffic is split by
+# the same rules as the LAN (flow 0: the datapath reads the DNS marks and the
+# destination-IP rules for locally generated packets). The public resolver is
+# the fallback, which glibc only consults when 127.0.0.1 times out, so a dead
+# Landscape delays updates instead of silently letting them bypass the proxy.
 RUN echo 'router' > /etc/hostname \
     && ln -sf /usr/share/zoneinfo/Asia/Shanghai /etc/localtime \
     && printf 'LANG=en_US.UTF-8\n' > /etc/locale.conf \
     && rm -f /etc/resolv.conf \
-    && printf 'nameserver 223.5.5.5\nnameserver 223.6.6.6\n' > /etc/resolv.conf
+    && printf 'nameserver 127.0.0.1\nnameserver 223.5.5.5\n' > /etc/resolv.conf
 
 # No accounts are created here on purpose: the only login is root via the key in
 # /etc/ssh/authorized_keys/root. Extra accounts are created manually on the
