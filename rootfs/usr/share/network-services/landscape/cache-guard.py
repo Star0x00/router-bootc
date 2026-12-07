@@ -57,11 +57,12 @@ def main():
     if not inner:
         return 0
 
-    live = {
-        int(name) for name in os.listdir("/sys/class/net")
-        if os.path.exists(f"/sys/class/net/{name}/ifindex")
-        and (int(open(f"/sys/class/net/{name}/ifindex").read().strip()) or 0)
-    }
+    live = set()
+    for name in os.listdir("/sys/class/net"):
+        try:
+            live.add(int(open(f"/sys/class/net/{name}/ifindex").read().strip()))
+        except (OSError, ValueError):
+            continue
 
     stale = []
     for key, value in parse_entries(run(f"bpftool map dump id {inner} 2>/dev/null")):
