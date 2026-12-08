@@ -17,6 +17,30 @@ routing {
     dip(10.89.0.0/24) -> direct
 
     # ── 4. Chinese services: direct ──
+    # Steam, split by host:
+    #   storefront/community pages -> small
+    #   workshop / UGC payloads    -> big
+    #   everything else            -> direct, via geosite:steam below (game
+    #   downloads on steamcontent.com, steampipe*, steamcdn-*, the @cn mirrors,
+    #   store images on steamstatic.com). direct, not must_direct, so the DNS
+    #   hijack picks the nearest content mirror.
+    # Large workshop items are published through SteamPipe, i.e. steamcontent.com,
+    # the same hosts that serve games; those bytes stay direct because the host
+    # cannot be told apart. Only the UGC/CDN-served items reach proxy_big.
+    domain(suffix: steampowered.com,
+           suffix: steamcommunity.com,
+           suffix: steam-chat.com,
+           suffix: steam-api.com,
+           suffix: steamgames.com,
+           suffix: steamserver.net,
+           suffix: valve.net,
+           suffix: valvesoftware.com,
+           suffix: steamos.cloud,
+           suffix: steam.tv) -> proxy_small
+    domain(suffix: steamusercontent.com,
+           suffix: steamusercontent-a.akamaihd.net,
+           suffix: steamuserimages-a.akamaihd.net) -> proxy_big
+
     # must_direct: no DNS hijack, avoids loops for these CDNs.
     domain(keyword: hdslb, suffix: hdslb.com, geosite:cn, geosite:kurogames,
            geosite:bilibili, geosite:bilibili2, geosite:bilibili-cdn,
