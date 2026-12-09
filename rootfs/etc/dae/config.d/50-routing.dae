@@ -135,6 +135,7 @@ routing {
            suffix: geo.mirror.pkgbuild.com,
            suffix: mirror.pkgbuild.com,
            suffix: archive.archlinux.org,
+           suffix: cdn.alpinelinux.org,
            suffix: dl-cdn.alpinelinux.org,
            regex: '^dl-[0-9]+\.alpinelinux\.org$',
            suffix: download.opensuse.org,
