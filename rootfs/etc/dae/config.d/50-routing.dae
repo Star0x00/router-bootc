@@ -151,6 +151,43 @@ routing {
            suffix: mirrors.slackware.com,
            suffix: cdn.getsol.us) -> proxy_big
 
+    # Third-party repositories and vendor installers: same profile as the OS
+    # mirrors, large payloads and almost no browsing. A few of these also serve
+    # a web frontend (plugins.jetbrains.com, dl.google.com); the downloads there
+    # dominate, so they are treated as bulk.
+    domain(suffix: packages.microsoft.com,
+           suffix: download.visualstudio.microsoft.com,
+           suffix: update.code.visualstudio.com,
+           suffix: vscode.download.prss.microsoft.com,
+           suffix: builds.dotnet.microsoft.com,
+           suffix: dotnetcli.azureedge.net,
+           suffix: dl.discordapp.net) -> proxy_big
+
+    # Editors, SDKs and command-line toolchains
+    domain(suffix: download.jetbrains.com,
+           suffix: download-cdn.jetbrains.com,
+           suffix: plugins.jetbrains.com,
+           suffix: dl.google.com,
+           suffix: packages.cloud.google.com,
+           suffix: dl.k8s.io,
+           suffix: pkgs.k8s.io,
+           suffix: apt.kubernetes.io,
+           suffix: cli.github.com,
+           suffix: apt.postgresql.org,
+           suffix: apt.llvm.org,
+           suffix: releases.hashicorp.com,
+           suffix: apt.releases.hashicorp.com,
+           suffix: download.oracle.com,
+           suffix: download.java.net,
+           suffix: cdn.azul.com) -> proxy_big
+
+    # GPU drivers and kernel-adjacent payloads
+    domain(suffix: download.nvidia.com,
+           suffix: repo.radeon.com) -> proxy_big
+
+    # Chrome / Chromium component updates (redirector.gvt1.com serves the CRXs)
+    domain(suffix: gvt1.com, suffix: update.googleapis.com) -> proxy_big
+
     # Windows Update / Microsoft Store content. Delivery Optimization must be
     # set to LAN-only (DODownloadMode=1) on the clients: its internet P2P pulls
     # from arbitrary IPs, which no domain rule can catch.
