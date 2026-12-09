@@ -64,12 +64,15 @@ routing {
     # domains, not paths, so a host serving both cannot be split (e.g. quay.io
     # web stays small, only cdn*.quay.io goes big).
 
-    # Container registry blobs
+    # Container registry blobs. Only the host that serves release and LFS
+    # bytes belongs here: raw, avatars, camo, gist, user-images and viewscreen
+    # live under githubusercontent.com too, and they are all small.
     domain(suffix: registry-1.docker.io,
            suffix: production.cloudflare.docker.com,
            suffix: docker-images-prod.6aa30f8b08e16409b46e0173d6de2f56.r2.cloudflarestorage.com,
            suffix: ghcr.io,
-           suffix: githubusercontent.com,
+           suffix: objects.githubusercontent.com,
+           suffix: media.githubusercontent.com,
            regex: '^cdn[0-9]*\.quay\.io$',
            suffix: quayio-production-s3.s3.amazonaws.com) -> proxy_big
 
@@ -106,9 +109,12 @@ routing {
            suffix: plugins.gradle.org,
            suffix: static.rust-lang.org) -> proxy_big
 
-    # OS package mirrors. Only the overseas hosts are listed: the Chinese
-    # mirrors (mirrors.aliyun.com, tuna, ustc, ...) are caught by geosite:cn in
-    # rule 4 and stay direct, which is both faster and free.
+    # OS package mirrors. Only the hosts that carry bytes are listed. Two kinds
+    # of Fedora host are deliberately absent: mirrors and download.fedoraproject
+    # only hand out a metalink or a redirect (a few KB), and the mirror they point
+    # at is an arbitrary domain that cannot be listed. The Chinese mirrors
+    # (mirrors.aliyun.com, tuna, ustc, ...) are caught by geosite:cn in rule 4 and
+    # stay direct, which is both faster and free.
     domain(suffix: deb.debian.org,
            suffix: security.debian.org,
            suffix: snapshot.debian.org,
@@ -122,10 +128,8 @@ routing {
            suffix: cdimage.ubuntu.com,
            suffix: cloud-images.ubuntu.com,
            suffix: ppa.launchpadcontent.net,
-           suffix: download.fedoraproject.org,
            suffix: dl.fedoraproject.org,
            suffix: registry.fedoraproject.org,
-           suffix: mirrors.fedoraproject.org,
            suffix: kojipkgs.fedoraproject.org,
            suffix: copr.fedorainfracloud.org,
            suffix: copr-be.cloud.fedoraproject.org,
