@@ -100,12 +100,21 @@ routing {
            suffix: plugins.gradle.org,
            suffix: static.rust-lang.org) -> proxy_big
 
-    # OS package mirrors
+    # OS package mirrors. Only the overseas hosts are listed: the Chinese
+    # mirrors (mirrors.aliyun.com, tuna, ustc, ...) are caught by geosite:cn in
+    # rule 4 and stay direct, which is both faster and free.
     domain(suffix: deb.debian.org,
            suffix: security.debian.org,
+           suffix: snapshot.debian.org,
+           suffix: cdimage.debian.org,
            suffix: archive.ubuntu.com,
            suffix: security.ubuntu.com,
            suffix: ports.ubuntu.com,
+           suffix: snapshot.ubuntu.com,
+           suffix: esm.ubuntu.com,
+           suffix: releases.ubuntu.com,
+           suffix: cdimage.ubuntu.com,
+           suffix: cloud-images.ubuntu.com,
            suffix: ppa.launchpadcontent.net,
            suffix: download.fedoraproject.org,
            suffix: dl.fedoraproject.org,
@@ -114,8 +123,32 @@ routing {
            suffix: kojipkgs.fedoraproject.org,
            suffix: copr.fedorainfracloud.org,
            suffix: copr-be.cloud.fedoraproject.org,
+           suffix: mirror.stream.centos.org,
+           suffix: vault.centos.org,
+           suffix: dl.rockylinux.org,
+           suffix: mirrors.rockylinux.org,
+           suffix: repo.almalinux.org,
+           suffix: mirrors.almalinux.org,
+           suffix: cdn.redhat.com,
+           suffix: cdn-ubi.redhat.com,
+           suffix: registry.access.redhat.com,
+           suffix: geo.mirror.pkgbuild.com,
+           suffix: mirror.pkgbuild.com,
+           suffix: archive.archlinux.org,
            suffix: dl-cdn.alpinelinux.org,
-           suffix: geo.mirror.pkgbuild.com) -> proxy_big
+           regex: '^dl-[0-9]+\.alpinelinux\.org$',
+           suffix: download.opensuse.org,
+           suffix: downloadcontent.opensuse.org,
+           suffix: cdn.opensuse.org,
+           suffix: registry.opensuse.org,
+           suffix: distfiles.gentoo.org,
+           suffix: cache.nixos.org,
+           suffix: releases.nixos.org,
+           suffix: channels.nixos.org,
+           suffix: repo-default.voidlinux.org,
+           regex: '^repo-[a-z]{2}\.voidlinux\.org$',
+           suffix: mirrors.slackware.com,
+           suffix: cdn.getsol.us) -> proxy_big
 
     # Windows Update / Microsoft Store content. Delivery Optimization must be
     # set to LAN-only (DODownloadMode=1) on the clients: its internet P2P pulls
