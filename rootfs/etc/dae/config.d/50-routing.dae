@@ -106,14 +106,6 @@ routing {
            suffix: plugins.gradle.org,
            suffix: static.rust-lang.org) -> proxy_big
 
-    # Emacs package archives. The tarballs are small, but they are the only
-    # source package.el and straight.el have, so a blocked archive breaks the
-    # whole install.
-    domain(suffix: elpa.gnu.org,
-           suffix: elpa.nongnu.org,
-           suffix: melpa.org,
-           suffix: marmalade-repo.org) -> proxy_big
-
     # OS package mirrors. Only the overseas hosts are listed: the Chinese
     # mirrors (mirrors.aliyun.com, tuna, ustc, ...) are caught by geosite:cn in
     # rule 4 and stay direct, which is both faster and free.
@@ -231,6 +223,15 @@ routing {
     domain(geosite:youtube, geosite:category-media) -> proxy_big
 
     # ── 7. Other proxied traffic → proxy_small ──
+    # Emacs archives: small tarballs, and the only source package.el has, so
+    # they belong on the pipe chosen for reliability rather than throughput.
+    # straight.el and quelpa fetch with git instead, so those recipes are
+    # covered by the github.com (small) and codeload.github.com (big) rules.
+    domain(suffix: elpa.gnu.org,
+           suffix: elpa.nongnu.org,
+           suffix: melpa.org,
+           suffix: marmalade-repo.org) -> proxy_small
+
     domain(geosite:category-ai-!cn, geosite:category-ai-chat-!cn,
            geosite:category-social-media-!cn,
            geosite:category-communication,
