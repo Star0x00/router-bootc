@@ -88,9 +88,15 @@ routing {
            suffix: github-production-repository-file-5c1aeb.s3.amazonaws.com,
            suffix: github-production-user-asset-6210df.s3.amazonaws.com) -> proxy_big
 
-    # Language package registries
+    # Language package registries. Both halves are listed where they differ:
+    # the index/API host and the storage host, since pip and cargo split the
+    # two and a miss on either one falls back to direct.
     domain(suffix: registry.npmjs.org,
+           suffix: pypi.org,
+           suffix: pypi.python.org,
            suffix: files.pythonhosted.org,
+           suffix: crates.io,
+           suffix: index.crates.io,
            suffix: static.crates.io,
            suffix: proxy.golang.org,
            suffix: repo1.maven.org,
@@ -99,6 +105,14 @@ routing {
            suffix: downloads.gradle.org,
            suffix: plugins.gradle.org,
            suffix: static.rust-lang.org) -> proxy_big
+
+    # Emacs package archives. The tarballs are small, but they are the only
+    # source package.el and straight.el have, so a blocked archive breaks the
+    # whole install.
+    domain(suffix: elpa.gnu.org,
+           suffix: elpa.nongnu.org,
+           suffix: melpa.org,
+           suffix: marmalade-repo.org) -> proxy_big
 
     # OS package mirrors. Only the overseas hosts are listed: the Chinese
     # mirrors (mirrors.aliyun.com, tuna, ustc, ...) are caught by geosite:cn in
