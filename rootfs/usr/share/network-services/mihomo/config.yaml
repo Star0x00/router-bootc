@@ -104,5 +104,13 @@ listeners:
 # rule matching entirely, and the routing decision (which pipe, and direct vs
 # proxy) is dae's. Keep one catch-all anyway, so a listener that ever loses its
 # `proxy:` line falls back to the small pipe instead of going out direct.
+#
+# These rules still apply to the connections mihomo dials itself, and the
+# provider pulls above are one of them: Sub-Store shares the loopback with
+# mihomo, so without the DIRECT line a pull of 127.0.0.1:3001 would be sent
+# through the SMALL node (`dial SMALL (match Match/) mihomo --> 127.0.0.1:3001`)
+# and fail as soon as that node is down, freezing the node list at whatever the
+# first boot managed to fetch.
 rules:
+  - IP-CIDR,127.0.0.0/8,DIRECT,no-resolve
   - MATCH,SMALL

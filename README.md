@@ -138,7 +138,10 @@ which is also why the ports must be changed in two places at once
 
 Mihomo's own outbound connections must never be captured by dae again; that is
 what `pname(mihomo) -> must_direct` in `50-routing.dae` is for. Drop it and the
-router loops until mihomo times out.
+router loops until mihomo times out. The same applies one layer up, inside
+mihomo: provider pulls go through its rule table, so `rules:` starts with
+`IP-CIDR,127.0.0.0/8,DIRECT` — Sub-Store is on the loopback, and without that
+line the node list freezes on the first boot's fetch and never refreshes again.
 
 The dashboard is Yacd-meta, baked into the image from a pinned gh-pages commit
 and served by mihomo at `/ui/`; the vhost redirects `/` there, so the panel is
