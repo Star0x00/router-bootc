@@ -73,6 +73,8 @@ routing {
            suffix: ghcr.io,
            suffix: objects.githubusercontent.com,
            suffix: media.githubusercontent.com,
+           suffix: release-assets.githubusercontent.com,
+           suffix: pkg-containers.githubusercontent.com,
            regex: '^cdn[0-9]*\.quay\.io$',
            suffix: quayio-production-s3.s3.amazonaws.com) -> proxy_big
 
