@@ -163,6 +163,19 @@ routing {
            suffix: mirrors.slackware.com,
            suffix: cdn.getsol.us) -> proxy_big
 
+    # CachyOS repositories. Only the first-party mirror hosts are listed: the
+    # rest of cachyos-mirrorlist points at third-party domains that change
+    # without notice (like Fedora's mirrors), and the Chinese ones
+    # (mirror.nju.edu.cn, mirrors.ustc.edu.cn) are reached direct through
+    # dip(geoip:cn) below. archlinux.cachyos.org serves the Arch repos, the
+    # others the cachyos/cachyos-v3/cachyos-v4 repos.
+    domain(suffix: cdn77.cachyos.org,
+           suffix: cdn.cachyos.org,
+           suffix: mirror.cachyos.org,
+           suffix: us.cachyos.org,
+           suffix: at.cachyos.org,
+           suffix: archlinux.cachyos.org) -> proxy_big
+
     # Third-party repositories and vendor installers: same profile as the OS
     # mirrors, large payloads and almost no browsing. A few of these also serve
     # a web frontend (plugins.jetbrains.com, dl.google.com); the downloads there
