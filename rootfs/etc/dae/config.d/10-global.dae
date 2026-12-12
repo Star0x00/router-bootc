@@ -7,7 +7,15 @@ global {
     wan_interface: eno1
     lan_interface: enp0s20f0u1
 
-    dial_mode: domain+
+    # domain++ re-routes a connection with the sniffed SNI. With plain domain+
+    # the kernel picks the pipe from its destination-IP bitmap, which is fed by
+    # the DNS answers dae relayed and lives only as long as that DNS cache
+    # entry; a connection that arrives after the entry expired carries no
+    # domain there and drops to the proxy_small fallback, even though dae still
+    # sniffs the SNI and sends the domain on to mihomo. That is how a bulk
+    # flathub pull (geosite:category-dev also matches, see 50-routing) ended up
+    # on the small pipe.
+    dial_mode: domain++
     allow_insecure: false
     auto_config_kernel_parameter: true
 
