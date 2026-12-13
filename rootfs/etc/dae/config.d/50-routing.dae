@@ -239,7 +239,7 @@ routing {
            suffix: cdn.fwupd.org) -> proxy_big
 
     # Video
-    domain(geosite:youtube, geosite:category-media) -> proxy_big
+    domain(geosite:youtube, geosite:category-media, geosite:wallhaven) -> proxy_big
 
     # ── 7. Other proxied traffic → proxy_small ──
     # Emacs archives: small tarballs, and the only source package.el has, so
