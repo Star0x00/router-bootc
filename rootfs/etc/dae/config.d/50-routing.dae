@@ -45,7 +45,7 @@ routing {
     domain(keyword: hdslb, suffix: hdslb.com, geosite:cn, geosite:kurogames,
            geosite:bilibili, geosite:bilibili2, geosite:bilibili-cdn,
            geosite:bilibili-game) -> must_direct
-    domain(suffix: mmstat.com, suffix: qianwenai.com, suffix: hypergryph.com,
+    domain(suffix: minimax.cn, suffix: mmstat.com, suffix: qianwenai.com, suffix: hypergryph.com,
            geosite:netease, geosite:steam, geosite:aliyun, geosite:alibaba,
            geosite:aligames, geosite:alibabacloud, geosite:tencent,
            geosite:tencent-dev, geosite:tencent-tme, geosite:tencent-games,
