@@ -11,7 +11,7 @@ This repository has a container that can become my homelab server in charge of n
 | LAN        | `enp0s20f0u1` (USB RTL8153), `10.10.10.1/24`                 |
 | Root SSH   | see rootfs/etc/ssh/authorized_keys/root(./rootfs/etc/ssh/authorized_keys/root) |
 | Base image | `quay.io/fedora/fedora-bootc:44`                             |
-| Service    | `sub-store` `mihomo` `dae` `caddy` `dsh`                 |
+| Service    | `sub-store` `mihomo` `dae` `caddy` `dsh` `traffic-monitor`      |
 | LAN names  | `*.router.lan` → `10.10.10.1` (dnsmasq)                    |
 
 ## Layout
@@ -82,7 +82,8 @@ This repository has a container that can become my homelab server in charge of n
 │           │       ├── dsh-web.container                   # DeepSeek Harness web UI
 │           │       ├── forgejo.container                   # self-hosted git + push mirrors
 │           │       ├── llama-server.container              # llama translate service
-│           │       └── sub-store.container                 # sub-store
+│           │       ├── sub-store.container                 # sub-store
+│           │       └── traffic-monitor.container           # per-domain traffic stats from mihomo
 │           └── network-services                            # static assets/scripts used by the network services
 │               ├── dae
 │               │   └── seed-assets.sh                      # cp dae geoip/geosite to /var
@@ -106,6 +107,7 @@ This repository has a container that can become my homelab server in charge of n
 | llama-server | `https://llm.router.lan`                    |
 | dsh          | `https://dsh.router.lan`                    |
 | forgejo      | `https://git.router.lan` (web UI, git, OCI registry) |
+| traffic-monitor | `https://traffic.router.lan` (per-domain traffic)  |
 
 `dae` and `mihomo` are installed but **not** enabled: start them together with
 `systemctl start dae` (dae pulls mihomo in). LAN devices stay on the fast path
@@ -151,6 +153,18 @@ picked (the choice survives restarts and provider refreshes through
 directory when the path is in `SAFE_PATHS`, which the unit drop-in sets — drop
 that line and mihomo exits at startup. The API has no authentication of its own,
 so the Caddy vhost is the only way in; never expose 9090 on the LAN side.
+
+traffic-monitor samples that API every 2s and keeps what mihomo throws away: it
+turns the byte deltas into per-minute buckets in SQLite and serves
+`https://traffic.router.lan/`, where the totals for a day can be read by domain,
+outbound node or rule. Without it a burst that has already finished cannot be
+attributed — mihomo's `/connections` only ever shows live connections, so a
+70 MB download is invisible the moment it closes. Two consequences worth
+knowing: flows shorter than one poll (a few MB on a fast node) are missed, and
+the device dimension is useless here, because dae's TPROXY dials the SOCKS
+listener from loopback and every connection arrives as `127.0.0.1`. The volume
+mounts `/root/data`, not `/data`: this build hardcodes `./data/traffic_monitor.db`
+and ignores `TRAFFIC_MONITOR_DB`.
 
 TLS uses Caddy's internal CA (`local_certs`): `.lan` is not a public suffix, so
 no public CA can issue for it. Clients must trust the root certificate once:

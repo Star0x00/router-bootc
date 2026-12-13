@@ -1,0 +1,33 @@
+[Unit]
+Description=Clash/Mihomo traffic statistics (Traffic Monitor)
+After=network-online.target
+Wants=network-online.target
+
+[Container]
+# Reads mihomo's /connections every 2s, aggregates the byte deltas per minute
+# into SQLite, and serves its own dashboard. mihomo only exposes history for
+# live connections, so a big transfer that has already finished cannot be
+# attributed without a sampler like this one.
+Image=docker.io/zhf883680/clash-traffic-monitor:latest
+ContainerName=traffic-monitor
+# Host networking: the controller is loopback-only (127.0.0.1:9090), so
+# MIHOMO_URL has to be the host's own loopback. No PublishPort with Network=host.
+Network=host
+# 8080 is llama-server's port on this host; keep the dashboard on a free one and
+# loopback-only, Caddy is what publishes it.
+Environment=TRAFFIC_MONITOR_LISTEN=127.0.0.1:8081
+Environment=MIHOMO_URL=http://127.0.0.1:9090
+# No secret: mihomo's external-controller has none on loopback.
+# Retention (30 days by default) and the poll interval are UI/compile-time
+# settings in this build; only LISTEN, MIHOMO_URL and MIHOMO_SECRET are read.
+# The binary runs from /root and always opens ./data/traffic_monitor.db, so the
+# volume has to cover /root/data; mounting /data leaves the DB in the container
+# layer and loses it on every recreate.
+Volume=/var/lib/traffic-monitor:/root/data:Z
+Environment=TZ=Asia/Shanghai
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

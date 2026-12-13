@@ -40,3 +40,10 @@ mihomo.router.lan {
 git.router.lan {
 	reverse_proxy 127.0.0.1:3000
 }
+
+# Per-domain / per-node / per-rule traffic history sampled from mihomo's
+# connection table. Same trust model as mihomo.router.lan: no auth of its own,
+# so it must stay behind the LAN vhost and off any WAN-facing rule.
+traffic.router.lan {
+	reverse_proxy 127.0.0.1:8081
+}
