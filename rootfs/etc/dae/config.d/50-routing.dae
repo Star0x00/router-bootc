@@ -83,6 +83,7 @@ routing {
     # S3/CloudFront (public.ecr.aws, registry.k8s.io, gcr.io) are pointless
     # here: only the manifest would match, the bytes go to the CDN host.
     domain(suffix: download.docker.com,
+           suffix: cloudfront.docker.com,
            suffix: mcr.microsoft.com,
            suffix: registry.gitlab.com,
            suffix: nvcr.io) -> proxy_big
