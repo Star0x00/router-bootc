@@ -158,6 +158,7 @@ routing {
            suffix: registry.opensuse.org,
            suffix: distfiles.gentoo.org,
            suffix: cache.nixos.org,
+           suffix: cachix.org,
            suffix: releases.nixos.org,
            suffix: channels.nixos.org,
            suffix: repo-default.voidlinux.org,
@@ -188,6 +189,8 @@ routing {
            suffix: vscode.download.prss.microsoft.com,
            suffix: builds.dotnet.microsoft.com,
            suffix: dotnetcli.azureedge.net,
+           suffix: dl.earendil.com,
+           suffix: dl2.discordapp.net,
            suffix: dl.discordapp.net) -> proxy_big
 
     # Editors, SDKs and command-line toolchains
